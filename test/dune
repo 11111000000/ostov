@@ -4,6 +4,11 @@
  (libraries ostov))
 
 (test
+ (name facts)
+ (modules facts)
+ (libraries ostov))
+
+(test
  (name repository_lints)
  (modules repository_lints)
  (libraries ostov))

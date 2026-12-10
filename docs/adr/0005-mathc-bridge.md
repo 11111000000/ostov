@@ -2,28 +2,29 @@
 status: accepted
 ---
 
-# Мост в math-coding
+# The mathc bridge
 
-## Контекст
+## Context
 
-Ostov — верификатор; math-coding — методология над верификаторами.
-Разделение труда должно быть контрактным, а не конвенционным:
-методу нужен исполнитель с совместимыми кодами выхода, форматом
-доказательств и автогенерацией контролей.
+Ostov is a verifier; math-coding is a methodology over verifiers. The
+division of labor must be contractual, not conventional: the method needs
+an executor with compatible exit codes, an evidence format, and
+auto-generated controls.
 
-## Решение
+## Decision
 
-- Коды выхода: `0` holds, `1` refuted, `2` ошибка вызова, `3`
-  unknown, `5` инструмент сломан — контракт mathc.
-- Собственные архитектурные утверждения Ostov — claims в `spec.json`
-  с verifier'ами и отрицательными контролями (см. AXIOMS.md).
-- Формат записи решения (владелец, причина, интервал) — общий с
-  mathc-waiver.
+- Exit codes: `0` holds, `1` refuted, `2` invocation error, `3` unknown,
+  `5` broken tool — the mathc contract.
+- Ostov's own architectural claims are claims in `spec.json` with
+  verifiers and negative controls (see AXIOMS.md).
+- The decision record format (owner, reason, interval) is shared with the
+  mathc waiver.
 
-## Последствия
+## Consequences
 
-- `mathc add arch ... --requirement "verifier:ostov check"` работает
-  без адаптеров.
-- Проект dogfood'ит метод с первого коммита: два claim'а, оба с
-  контролем.
-- Ostov самодостаточен и без mathc — это обычный гейт для любого CI.
+- `mathc add arch ... --requirement "verifier:ostov check"` works without
+  an adapter.
+- The project dogfoods the method from the first commit: claims, each
+  with a proven control.
+- Ostov stands on its own without mathc — it is an ordinary gate for any
+  CI.

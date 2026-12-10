@@ -1,9 +1,9 @@
 # AGENTS.md — Ostov
 
-Универсальный архитектурный гейт: типизированные отношения, решётка
-вердиктов, сертификаты, отрицательные контроли.
+A universal architecture gate: typed relations, a verdict lattice,
+certificates, negative controls.
 
-## Команды
+## Commands
 
 ```sh
 nix develop -c dune build --root .
@@ -13,38 +13,41 @@ mathc map
 mathc next
 ```
 
-## Архитектура
+## Architecture
 
-- `lib/` — чистые типы и законы, без I/O; у каждого модуля `.mli`.
-- `bin/` — CLI.
-- `test/` — законы решётки и линты формы репозитория.
-- `docs/` — архитектура и ADR; смена контракта — через ADR.
-- `spec.json` — claims проекта; менять только через `mathc`, не руками.
+- `lib/` — pure types and laws, no I/O; every module has an `.mli`.
+- `bin/` — the CLI.
+- `test/` — lattice laws, manifest laws and repository lints.
+- `docs/` — architecture and ADRs; a contract changes through an ADR.
+- `spec.json` — the project's claims; change them through `mathc`
+  only, never by hand.
 
-## Перед изменением
+## Before changing anything
 
-Прочитай `PHILOSOPHY.md`, `AXIOMS.md` и ADR затронутого контракта.
-Каноническая философия самостоятельна; архитектура её не заменяет.
+Read `PHILOSOPHY.md`, `AXIOMS.md` and the ADR of the contract you
+touch. The canonical philosophy stands on its own; architecture does
+not replace it. Russian versions of the base documents carry the `_ru`
+suffix.
 
-## Практики и запреты
+## Practices and prohibitions
 
-- Не добавлять параллельную модель вердикта или старую реализацию
-  рядом с новой.
-- Не ослаблять законы решётки: `unknown` не проходит, `refuted`
-  поглощает.
-- Не менять форму репозитория без ADR: `.mli` у модулей ядра
-  обязательна.
-- Не терять ошибки: кодеки строгие, версионированные.
-- Не выдавать `holds` без свежести и доказанного контроля.
-- После изменений: `git diff --check`, сборка, все тесты, фактический
-  сценарий пользователя. Красные проверки останавливают commit.
+- Do not add a parallel verdict model or an old implementation next to
+  the new one.
+- Do not weaken the lattice laws: `unknown` never passes, `refuted`
+  absorbs.
+- Do not change the repository shape without an ADR: core modules
+  require `.mli` interfaces.
+- Do not lose errors: codecs stay strict and versioned.
+- Do not issue `holds` without freshness and a proven control.
+- After changes: `git diff --check`, the build, all tests, and the
+  actual user scenario. Red checks stop the commit.
 
 <!-- math-coding:begin -->
 ## math-coding in this project
 
 v0.1 fractal skeleton: typed verdict lattice and closed relation model
 
-2 claim(s).
+3 claim(s).
 
 ```sh
 mathc run --changed # daily

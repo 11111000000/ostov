@@ -1,29 +1,32 @@
-# Архитектура
+# Architecture
 
-## Сейчас (v0.0.1)
+## Now (v0.0.1)
 
 ```
-lib/relation.{ml,mli}   пять типизированных отношений
-lib/verdict.{ml,mli}    решётка вердиктов: holds/refuted/unknown/exempt
-bin/ostov.ml            CLI-скелет
-test/laws.ml            законы решётки (принимающие и отвергающие)
-test/repository_lints.ml  форма репозитория: .mli, замкнутый словарь
+lib/relation.{ml,mli}    the five typed relations
+lib/verdict.{ml,mli}     the verdict lattice: holds/refuted/unknown/exempt
+lib/facts.{ml,mli}       one typed edge; the capability manifest of an extractor
+bin/ostov.ml             the CLI skeleton
+test/laws.ml             the lattice laws (accepting and rejecting)
+test/facts.ml            the manifest laws (accepting and rejecting)
+test/repository_lints.ml the repository shape: .mli, closed vocabulary
 ```
 
-Чистота: `lib/` не знает ни о файлах, ни о процессах; тесты читают
-дерево репозитория и этим отличаются от модулей.
+Purity: `lib/` knows nothing about files or processes; the tests read
+the repository tree, and that is what makes them different from the
+modules.
 
-## План модулей (в порядке появления)
+## The planned modules, in order of appearance
 
-- `ostov_facts` — версионированные факты и манифесты способностей
-  экстракторов (SCIP, tree-sitter, манифесты пакетов).
-- `ostov_graph` — типизированный граф, контент-адресуемый, инкрементальный.
-- `ostov_policy` — политика-данные: schema, обязательный `because`,
-  условия с композицией.
-- `ostov_cert` — сертификаты и `verify-cert`.
-- `ostov_ratchet` — baseline с автосжатием и сроками записей.
-- `ostov_control` — синтез минимальных нарушающих артефактов.
-- `ostov_evidence` — мост в math-coding: evidence-записи, коды выхода.
+- `ostov_cert` — certificates and `verify-cert`.
+- `ostov_ratchet` — a baseline that auto-shrinks and carries terms.
+- `ostov_control` — synthesis of minimal violating artifacts.
+- `ostov_evidence` — the mathc bridge: evidence records, exit codes.
+- `ostov_policy` — policy as data: a schema, a mandatory `because`,
+  composable conditions.
+- `ostov_graph` — the typed graph, content-addressed, incremental.
+- `ostov_facts` on disk — the fact format and the extractor manifests.
 - `ostov_report` — text/json/sarif/mermaid/d2.
 
-Правило появления модуля: ADR → интерфейс (.mli) → законы → реализация.
+The rule for a module's appearance: an ADR first, then the interface
+(.mli), then the laws, then the implementation.

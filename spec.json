@@ -53,6 +53,27 @@
       "register": "fact",
       "control": "printf 'let broken = 0\\n' > lib/without_interface.ml",
       "waiver": null
+    },
+    {
+      "id": "facts-manifest",
+      "text": "the capability manifest names relations of the closed vocabulary and accepts only facts it can see",
+      "scope": [ "lib/facts.ml", "lib/facts.mli", "test/facts.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/facts.exe"
+        }
+      ],
+      "falsifier": "a manifest accepts a fact whose relation it does not list",
+      "register": "fact",
+      "control": "sed -i 's/List.mem relation manifest.relations/List.mem relation (Relation.all @ manifest.relations)/' lib/facts.ml",
+      "waiver": null
     }
   ]
 }

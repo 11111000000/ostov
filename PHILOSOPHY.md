@@ -1,76 +1,75 @@
-# Философия Ostov
+# The Ostov Philosophy
 
-## Имя
+## The name
 
-«Остов» — скелет конструкции; в теории графов остов — остовное дерево.
-Инструмент делает ровно это: строит скелет системы (типизированный граф
-отношений) и проверяет, что каркас не разошёлся с заявленной архитектурой.
-Двойной смысл имени — двойной смысл работы: структура и связь.
+*Ostov* (остов) is the skeleton of a structure; in graph theory an *ostov*
+is a spanning tree. The tool does exactly this: it builds the skeleton of a
+system — a typed graph of relations — and checks that the frame has not
+diverged from the declared architecture. The double meaning of the name is
+the double meaning of the work: structure and relation.
 
-## Семь принципов
+## Seven principles
 
-### 1. Онтология раньше инструмента
+### 1. Ontology before tooling
 
-Единого «зависит» не существует. В коде есть пять разных фактов:
-импорт, использование имени, номинальная реализация, структурное
-соответствие, вызов. Каждое правило Ostov называет отношения, которые
-оно читает; каждый экстрактор публикует манифест того, что он умеет и
-не умеет видеть. Слепота — не молчание, а записанный факт.
+There is no single "depends on". Code holds five distinct facts: an import,
+a use of a name, a nominal implementation, a structural match, a call.
+Every Ostov rule names the relations it reads; every extractor publishes a
+manifest of what it can and cannot see. Blindness is a recorded fact, never
+silence.
 
-### 2. Вердикт — решётка, не бит
+### 2. A verdict is a lattice, not a bit
 
-Проверка, которая не смогла прочитать предмет, возвращает `Unknown`,
-и `Unknown` не становится молча зелёным: соединение решётки
-worst-wins. `Exempt` — записанное решение с владельцем, причиной и
-сроком, а не отсутствие нарушения. Отказ и неизвестность — разные
-состояния, и ни одно из них не выдаётся за успех.
+A check that could not read its subject returns `Unknown`, and `Unknown`
+never silently becomes a pass: the join of the lattice is worst-wins.
+`Exempt` is a recorded decision with an owner, a reason and an expiry — not
+the absence of a violation. Refutation and unknownness are different
+states, and neither is sold as success.
 
-### 3. Зелёный — проверяемое утверждение
+### 3. Green is a checkable claim
 
-Каждый проход несёт сертификат: дайджест графа и политики,
-топологический порядок, перечень рёбер. Перепроверка — за линейное
-число рёбер, без переиндексации. Обещание без сертификата — мнение.
+Every pass carries a certificate: digests of the graph and the policy, a
+topological order, the list of edges. Re-verification costs a linear number
+of edges, without re-indexing. A promise without a certificate is an
+opinion.
 
-### 4. Чувствительность доказывается
+### 4. Sensitivity is proven
 
-Проверка, которая ничего не отклоняет, ничего не проверяет. Каждое
-правило Ostov обязано уметь продемонстрировать собственную
-чувствительность: инструмент синтезирует минимальный нарушающий
-артефакт и показывает, что правило падает. Отрицательный контроль —
-право на существование правила.
+A check that rejects nothing checks nothing. Every Ostov rule must be able
+to demonstrate its own sensitivity: the tool synthesizes a minimal violating
+artifact and shows the rule fail. A negative control is a rule's right to
+exist.
 
-### 5. Решения помнят автора
+### 5. Decisions remember their author
 
-Легализованный долг — не свойство кода, а решение людей. Запись о
-нём несёт владельца, причину и срок; по истечении срока долг
-возвращается из «разрешено» в «нарушение». Память о решении — часть
-вердикта, а не пожелание процессу.
+Legalized debt is not a property of code; it is a decision of people. Its
+record carries an owner, a reason and an expiry; when the term ends, the
+debt returns from "allowed" to "violation". The memory of a decision is part
+of the verdict, not a wish addressed to the process.
 
-### 6. Верификатор, не методология
+### 6. A verifier, not a methodology
 
-Ostov не задаёт цель, не назначает владельца, не хранит историю
-решений проекта — это слой методологии (math-coding). Ostov —
-исполнитель проверки с совместимыми кодами выхода и форматом
-доказательств. Слои не подменяют друг друга: у каждого своя работа.
+Ostov does not set goals, assign owners or keep a project's decision
+history — that is the layer of a methodology (math-coding). Ostov is a
+verifier with compatible exit codes and an evidence format. The layers do
+not replace each other: each has its own work.
 
-### 7. Фрактальность
+### 7. Fractality
 
-Проект следует собственным правилам с первого дня: у каждого модуля
-ядра есть интерфейс; законы решётки проверяются тестами, которые
-ломаются контрольной правкой; каждое архитектурное решение — ADR;
-собственные архитектурные утверждения живут в math-coding как claims
-с отрицательными контролями. Инструмент, который не может проверить
-сам себя, не имеет права проверять других.
+The project follows its own rules from day one: every core module has an
+interface; the lattice laws are tested by tests that a control change
+breaks; every architectural decision is an ADR; the project's own
+architectural claims live in math-coding as claims with negative controls.
+A tool that cannot check itself has no right to check others.
 
-## Честные границы
+## Honest boundaries
 
-Ostov не обещает семантической полноты: поведенческое сцепление
-(порядок инициализации, события во времени) остаётся за границей
-статической модели — и эти границы будут названы в манифестах
-экстракторов, а не спрятаны в маркетинге. Обещать «ловит всё, что
-ломает архитектуру» — значит обещать больше, чем может любая
-статическая проверка; Ostov обещает ровно то, что умеет, и
-перепроверяемо.
+Ostov does not promise semantic completeness: behavioral coupling
+(initialization order, events over time) stays outside the static model —
+and those boundaries will be named in extractor manifests, not hidden in
+marketing. To promise "catches everything that breaks the architecture" is
+to promise more than any static check can deliver; Ostov promises exactly
+what it can do, and does it re-verifiably.
 
-*Зелёный — не «правильно». Зелёный — «проверено ровно то, что
-заявлено, свежо, чувствительно и подписано».*
+*Green is not "correct". Green is "exactly what was declared was checked,
+freshly, sensitively and signed".*
