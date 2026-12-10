@@ -1,0 +1,4 @@
+(library
+ (name ostov_format)
+ (modules codec)
+ (libraries ostov yojson))

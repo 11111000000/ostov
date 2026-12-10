@@ -9,6 +9,11 @@
  (libraries ostov))
 
 (test
+ (name format_laws)
+ (modules format_laws)
+ (libraries ostov_format ostov))
+
+(test
  (name repository_lints)
  (modules repository_lints)
  (libraries ostov))
