@@ -1,0 +1,9 @@
+(test
+ (name laws)
+ (modules laws)
+ (libraries ostov))
+
+(test
+ (name repository_lints)
+ (modules repository_lints)
+ (libraries ostov))

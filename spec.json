@@ -1,0 +1,58 @@
+{
+  "schema_version": 7,
+  "goal": {
+    "text": "v0.1 fractal skeleton: typed verdict lattice and closed relation model",
+    "scope": [
+      "lib/", "test/", "bin/", "dune-project", "flake.nix", "flake.lock",
+      "README.md", "PHILOSOPHY.md", "AXIOMS.md", "AGENTS.md", "docs/",
+      "LICENSE", ".gitignore"
+    ],
+    "by": "az",
+    "at": 1796898218,
+    "reason": null
+  },
+  "claims": [
+    {
+      "id": "verdict-laws",
+      "text": "the verdict lattice laws hold: join is commutative and associative, holds is the identity, refuted absorbs",
+      "scope": [ "lib/verdict.ml", "lib/verdict.mli", "test/laws.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/laws.exe"
+        }
+      ],
+      "falsifier": "a broken join law passes",
+      "register": "fact",
+      "control": "sed -i 's/| Refuted _ -> 3/| Refuted _ -> 1/' lib/verdict.ml",
+      "waiver": null
+    },
+    {
+      "id": "repository-shape",
+      "text": "every module of the core declares its interface and the relation vocabulary stays closed",
+      "scope": [ "lib/", "test/repository_lints.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/repository_lints.exe"
+        }
+      ],
+      "falsifier": "a module of the core loses its interface or the relation vocabulary opens",
+      "register": "fact",
+      "control": "printf 'let broken = 0\\n' > lib/without_interface.ml",
+      "waiver": null
+    }
+  ]
+}

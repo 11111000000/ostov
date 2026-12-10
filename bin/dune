@@ -1,0 +1,4 @@
+(executable
+ (name ostov)
+ (modules ostov)
+ (libraries ostov))
