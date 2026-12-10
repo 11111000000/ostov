@@ -2,29 +2,27 @@
 status: accepted
 ---
 
-# Типизированные отношения вместо одного «зависит»
+# Typed relations instead of a single "depends on"
 
-## Контекст
+## Context
 
-easement (ADR 0003 «a dependency is a written name») свёл все связи
-кода к одному отношению. Цена: членские вызовы, DI, события и
-структурная типизация Go выпали из модели, а заголовок обещал
-«architecture». Deptrac решает ту же проблему иначе — слоями поверх
-классов, — но тоже с одним видом ребра.
+easement (ADR 0003, "a dependency is a written name") reduced every code
+relation to one kind of edge. The price: member calls, DI, events and Go's
+structural typing fell out of the model, while the headline promised
+"architecture". Deptrac solves the same problem differently — layers over
+classes — but also with a single edge kind.
 
-## Решение
+## Decision
 
-Граф Ostov несёт пять типизированных отношений: `imports`,
-`uses_symbol`, `implements_nominal`, `satisfies_structural`, `calls`.
-Правило называет отношения, которые оно читает; экстрактор называет
-отношения, которые он видит.
+The Ostov graph carries five typed relations: `imports`, `uses_symbol`,
+`implements_nominal`, `satisfies_structural`, `calls`. A rule names the
+relations it reads; an extractor names the relations it sees.
 
-## Последствия
+## Consequences
 
-- Правило «сервис не зовёт хранилище» читает `uses_symbol` и `calls`,
-  а не импорты.
-- `satisfies_structural` закрывает сценарий дублированных интерфейсов
-  в Go: совпадение множеств методов — вычислимый факт, а не записанное
-  имя.
-- Словарь замкнут и проверяется линтом; новое отношение — только
-  через новый ADR.
+- A rule "the service must not call the storage" reads `uses_symbol` and
+  `calls`, not imports.
+- `satisfies_structural` closes the Go duplicated-interface scenario: a
+  match of method sets is a computable fact, not a written name.
+- The vocabulary is closed and lint-checked; a new relation arrives only
+  through a new ADR.

@@ -1,25 +1,26 @@
 ---
-status: proposed
+status: accepted
 ---
 
-# Манифесты способностей экстракторов
+# Extractor capability manifests
 
-## Контекст
+## Context
 
-Честность инструмента живёт в его границах. easement называет их в
-документации; но текст читает человек, а не правило. Слепота
-«Kotlin — imports only» должна быть машинным фактом.
+A tool's honesty lives at its boundaries. easement names its limits in
+prose; but prose is read by a human, not by a rule. The blindness "Kotlin
+is imports-only" must be a machine-readable fact.
 
-## Решение
+## Decision
 
-Каждый экстрактор публикует манифест: язык, версия, видимые
-отношения (из пяти), известная слепота. Правило, которому не хватает
-отношений из манифеста, возвращает `unknown` с именованием пробела,
-а не молчаливый `pass`.
+Every extractor publishes a manifest: the language, the version, the
+relations it sees (of the five), and its named blindness. A rule that
+needs relations absent from the manifest returns `unknown` with the gap
+named, never a silent `pass`.
 
-## Последствия
+## Consequences
 
-- Пробелы покрытия — часть вердикта, не примечание.
-- Смена версии экстрактора видна в провенансе и устаревляет
-  наблюдение.
-- Манифест — версионированный формат; расширение словаря — через ADR.
+- Coverage gaps are part of the verdict, not a footnote.
+- A change of extractor version is visible in provenance and ages the
+  observation.
+- The manifest is a versioned format; extending the vocabulary goes
+  through an ADR.

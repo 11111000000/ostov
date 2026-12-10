@@ -2,24 +2,24 @@
 status: proposed
 ---
 
-# Сертификаты на каждый зелёный
+# A certificate for every green
 
-## Контекст
+## Context
 
-Ни один из шести разобранных линтеров не выдаёт проверяемого
-сертификата: pass — бит, перепроверка требует полного прогона. При
-этом для графовых свойств сертификаты дёшевы: ацикличность
-подтверждается топологическим порядком, allow-list — перечнем рёбер.
+None of the six linters we studied emits a checkable certificate: pass is a
+bit, and re-verification needs a full run. Yet graph properties have cheap
+certificates: acyclicity is confirmed by a topological order, an allow-list
+by the list of edges.
 
-## Решение
+## Decision
 
-Каждый `ostov check` эмитит сертификат: дайджесты графа и политики,
-топологический порядок, перечень рёбер, провенанс (SHA, версии
-экстракторов, отпечаток среды, время). `ostov verify-cert`
-перепроверяет вердикт за O(рёбер) без переиндексации.
+Every `ostov check` emits a certificate: digests of the graph and the
+policy, a topological order, the list of edges, and provenance (the SHA,
+the extractor versions, the environment fingerprint, the time).
+`ostov verify-cert` re-checks the verdict in O(edges) without re-indexing.
 
-## Последствия
+## Consequences
 
-- Зелёный — перепроверяемое утверждение, а не обещание.
-- Провенанс закрывает подделку «локального прогона».
-- Сертификат версионируется; старый формат отклоняется явно.
+- Green becomes a re-verifiable claim, not a promise.
+- Provenance closes the forged "local run" scenario.
+- The certificate is versioned; an old format is rejected explicitly.

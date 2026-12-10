@@ -2,28 +2,28 @@
 status: accepted
 ---
 
-# Решётка вердиктов и fail-closed
+# The verdict lattice and fail-closed
 
-## Контекст
+## Context
 
-У всех разобранных гейтов вердикт — бит: pass/fail. easement честно
-печатает пробелы покрытия рядом, но green от этого не зависит
-(`--require-evidence` опционален). Частичность живёт примечанием
-сбоку, а не значением истинности.
+Every gate we studied has a bit for a verdict: pass/fail. easement honestly
+prints its coverage gaps beside the verdict, but green does not depend on
+them (`--require-evidence` is opt-in). Partiality lives in a side note, not
+in the value of truth.
 
-## Решение
+## Decision
 
-`Verdict.t = holds | refuted причины | unknown причины | exempt
-причины`. Ранг worst-wins: `holds < exempt < unknown < refuted`;
-причины сливаются как канонически упорядоченное множество. `passes`
-истинен только для `holds` и `exempt`.
+`Verdict.t = holds | refuted reasons | unknown reasons | exempt reasons`.
+The rank is worst-wins: `holds < exempt < unknown < refuted`; the reasons
+merge as a canonically ordered set. `passes` is true only for `holds` and
+`exempt`.
 
-## Последствия
+## Consequences
 
-- Неизвестность распространяется композиционно: правило над
-  частичными фактами — `unknown`, а не `pass`.
-- `exempt` — решение с владельцем и сроком, а не отсутствие
-  нарушения.
-- Законы (коммутативность, ассоциативность, тождество, поглощение)
-  — тесты `test/laws.ml`; чувствительность доказана контролем,
-  ломающим ранг `refuted`.
+- Unknownness propagates compositionally: a rule over partial facts is
+  `unknown`, never `pass`.
+- `exempt` is a decision with an owner and a term, not the absence of a
+  violation.
+- The laws (commutativity, associativity, identity, absorption) are the
+  tests of `test/laws.ml`; their sensitivity is proven by a control that
+  breaks the rank of `refuted`.
