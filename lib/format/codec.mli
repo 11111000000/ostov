@@ -13,3 +13,17 @@ val decode_fact : string -> (Facts.fact, string) result
 val encode_manifest : Facts.manifest -> string
 
 val decode_manifest : string -> (Facts.manifest, string) result
+
+(** A facts file: a JSON array of strict fact objects. A non-array top
+    level and any element error are errors that name the element and
+    the field. *)
+val encode_facts : Facts.fact list -> string
+
+val decode_facts : string -> (Facts.fact list, string) result
+
+(** The strict codec for the certificate of a fact multiset:
+    [schema_version] (1), [facts_digest] (64 lowercase hex
+    characters) and [fact_count] (non-negative). *)
+val encode_certificate : Cert.t -> string
+
+val decode_certificate : string -> (Cert.t, string) result

@@ -35,6 +35,17 @@ mathc run --changed   # daily gate
 mathc run             # full gate
 ```
 
+## Usage
+
+```sh
+ostov cert facts.json > certificate.json
+ostov verify-cert certificate.json facts.json
+ostov control manifest.json
+```
+
+Exit codes: `0` holds, `1` refuted, `2` invocation error, `3` unknown;
+`5` is reserved for a broken tool.
+
 ## Structure
 
 - `lib/` — pure domain: `relation`, `verdict`, `facts`, `cert`,

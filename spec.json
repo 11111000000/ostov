@@ -183,6 +183,27 @@
       "register": "fact",
       "control": "sed -i '/dune_3/d' flake.nix",
       "waiver": null
+    },
+    {
+      "id": "cli-scenario",
+      "text": "the CLI scenario holds: cert emits a certificate, verify-cert re-checks and refuses tampering, control synthesizes and reports full sight as unknown",
+      "scope": [
+        "bin/ostov.ml", "bin/dune", "test/check_cli.sh",
+        "lib/format/codec.ml", "lib/format/codec.mli"
+      ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        { "kind": "verifier", "spec": "sh test/check_cli.sh" }
+      ],
+      "falsifier": "the CLI accepts a tampered facts file or reports a complete manifest as success",
+      "register": "fact",
+      "control": "sed -i 's/exit 1/exit 0/' bin/ostov.ml",
+      "waiver": null
     }
   ]
 }

@@ -36,6 +36,17 @@ nix develop -c dune runtest --root . --force
 mathc run --changed
 ```
 
+## Использование
+
+```sh
+ostov cert facts.json > certificate.json
+ostov verify-cert certificate.json facts.json
+ostov control manifest.json
+```
+
+Коды выхода: `0` — holds, `1` — refuted, `2` — ошибка вызова, `3` —
+unknown; `5` зарезервирован для сломанного инструмента.
+
 ## Лицензия
 
 MIT.
