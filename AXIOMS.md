@@ -44,6 +44,49 @@ computable rules and the CLI boundaries of Ostov.
 - Carrier: `test/repository_lints.ml`; sensitivity is proven by the
   control `printf 'let broken = 0\n' > lib/without_interface.ml`.
 
+## The laws of certificates
+
+- `Cert.of_facts` digests the canonically ordered fact multiset: sorted
+  by source, then target, then relation name; each fact one line,
+  fields joined with unit separators; SHA-256, 64 hex characters;
+  `fact_count` counts the multiset.
+- The digest is order-independent; duplicates change the digest and
+  the count.
+- `Cert.verify certificate facts` holds only when digest and count
+  both agree.
+- Carriers: `lib/cert.ml`; the laws live in `test/cert_laws.ml`; their
+  sensitivity is proven by a control that removes the canonical sort.
+
+## The laws of the negative-control engine
+
+- `Control.prove checker subject violation` returns `Invalid_subject`
+  (the subject was not green), `Subject_unchanged` (the violation was
+  already present), `Not_sensitive` (the checker still passes) or
+  `Proven` (the checker stopped passing).
+- A subject that already carries the violation is green only to a
+  checker that ignores it: `Invalid_subject` and `Subject_unchanged`
+  are different honest stops.
+- `Control.synthesize manifest` derives a violation from a relation
+  the manifest omits; a manifest of all five relations yields `None`.
+- Carriers: `lib/control.ml`; the laws live in `test/control_laws.ml`;
+  their sensitivity is proven by a control that turns `Proven` into
+  `Not_sensitive`.
+
+## The laws of the format codecs
+
+- A fact encodes with exactly `schema_version` (1), `relation`,
+  `source`, `target`; a manifest with exactly `schema_version` (1),
+  `language`, `extractor`, `version`, `relations`, `blindness`.
+- Decoding is strict: a missing field, an unknown extra field, a wrong
+  type, a wrong version, an unknown relation name and a duplicated
+  relation are errors that name the field.
+- Encoding is deterministic.
+- The codec checks the shape; `Facts.validate_manifest` checks the
+  semantics: layering, not duplication.
+- Carriers: `lib/format/codec.ml`; the laws live in
+  `test/format_laws.ml`; their sensitivity is proven by a control that
+  accepts unknown fields.
+
 ## Planned contracts (not implemented)
 
 - Exit codes compatible with math-coding: `0` holds, `1` refuted, `2`
@@ -52,7 +95,6 @@ computable rules and the CLI boundaries of Ostov.
   topological order, the list of edges; `ostov verify-cert` re-checks in
   O(edges).
 - A decision record: owner, reason, validity interval.
-- An extractor capability manifest format on disk.
 
 ## Observations
 

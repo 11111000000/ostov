@@ -38,6 +38,9 @@ let is_named error text =
   match error with Error message -> String.length message > 0 && message = text | Ok _ -> false
 
 let () =
+  check "encoding is deterministic"
+    (Codec.encode_manifest complete = Codec.encode_manifest complete
+    && Codec.encode_fact fact = Codec.encode_fact fact);
   check "a fact round-trips"
     (Codec.decode_fact (Codec.encode_fact fact) = Ok fact);
   check "a manifest round-trips"

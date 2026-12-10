@@ -28,8 +28,11 @@ let () =
           [ a; fact "src/ui/view.ts" "src/domain/renamed.ts" Relation.Uses_symbol ]));
   check "verify rejects an added fact"
     (not (Cert.verify (Cert.of_facts [ a; b ]) [ a; b; c ]));
-  check "the digest is SHA-256 hex"
-    (String.length (Cert.of_facts [ a ]).Cert.facts_digest = 64);
+  let is_hex text =
+    String.for_all (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false) text
+  in
+  let digest = (Cert.of_facts [ a ]).Cert.facts_digest in
+  check "the digest is SHA-256 hex" (String.length digest = 64 && is_hex digest);
   check "the empty set certifies itself"
     ((Cert.of_facts []).Cert.fact_count = 0 && Cert.verify (Cert.of_facts []) []);
   if !failures = 0 then print_endline "cert-laws: PASS"
