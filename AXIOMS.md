@@ -39,10 +39,13 @@ computable rules and the CLI boundaries of Ostov.
 
 ## The shape of the repository
 
-- Every module of `lib/` declares an `.mli` interface.
+- Every module of `lib/`, recursively including its subdirectories,
+  declares an `.mli` interface.
 - The relation vocabulary is closed: five values, unique names.
 - Carrier: `test/repository_lints.ml`; sensitivity is proven by the
-  control `printf 'let broken = 0\n' > lib/without_interface.ml`.
+  control that adds `lib/format/without_interface.ml` and registers it
+  in `lib/format/dune`: the subject must fail in a subdirectory, not
+  only at the top level.
 
 ## The laws of certificates
 

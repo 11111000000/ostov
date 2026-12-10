@@ -22,9 +22,9 @@ repository dogfoods math-coding from its first commit.
 5. **A verifier, not a methodology** — exit codes, evidence and controls are
    mathc-compatible by design ([ADR 0005](docs/adr/0005-mathc-bridge.md)).
 
-The full reasoning lives in [PHILOSOPHY.md](PHILOSOPHY.md) (ru); the
+The full reasoning lives in [PHILOSOPHY.md](PHILOSOPHY.md); the
 computable contract of the current implementation lives in
-[AXIOMS.md](AXIOMS.md) (ru).
+[AXIOMS.md](AXIOMS.md).
 
 ## Commands
 
@@ -37,10 +37,11 @@ mathc run             # full gate
 
 ## Structure
 
-- `lib/` — pure domain: `relation`, `verdict`. No I/O, an `.mli` for every
-  module.
+- `lib/` — pure domain: `relation`, `verdict`, `facts`, `cert`,
+  `control`, `format/codec`. No I/O, an `.mli` for every module.
 - `bin/` — the CLI.
-- `test/` — lattice laws and repository lints (accepting and rejecting).
+- `test/` — law suites: lattice, facts, certificates, controls, codecs,
+  repository shape (accepting and rejecting).
 - `docs/` — architecture and ADRs.
 - `spec.json` — the math-coding claims of the project itself.
 

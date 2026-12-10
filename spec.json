@@ -51,7 +51,7 @@
       ],
       "falsifier": "a module of the core loses its interface or the relation vocabulary opens",
       "register": "fact",
-      "control": "printf 'let broken = 0\\n' > lib/without_interface.ml",
+      "control": "printf 'let broken = 0\\n' > lib/format/without_interface.ml && sed -i 's/(modules codec)/(modules codec without_interface)/' lib/format/dune",
       "waiver": null
     },
     {
@@ -140,6 +140,48 @@
       "falsifier": "the codec accepts an unknown field or a wrong schema version",
       "register": "fact",
       "control": "sed -i 's/| Some (name, _) -> Error (name ^ \": unknown field\")/| Some _ -> Ok ()/' lib/format/codec.ml",
+      "waiver": null
+    },
+    {
+      "id": "bin-cli",
+      "text": "the CLI prints its version line and the closed relation vocabulary",
+      "scope": [ "bin/ostov.ml", "bin/dune" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c sh -c \"dune exec --root . -- bin/ostov.exe | grep -qx 'ostov 0.0.1 — typed relation graph, verdict lattice' && dune exec --root . -- bin/ostov.exe | grep -qx 'relations: imports uses_symbol implements_nominal satisfies_structural calls'\""
+        }
+      ],
+      "falsifier": "the CLI omits its version line or prints a different relation vocabulary",
+      "register": "fact",
+      "control": "sed -i 's/relations: %s/relations: broken %s/' bin/ostov.ml",
+      "waiver": null
+    },
+    {
+      "id": "flake-toolchain",
+      "text": "the pinned development shell provides dune and ocaml",
+      "scope": [ "flake.nix", "flake.lock" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c sh -c \"command -v dune && command -v ocaml\""
+        }
+      ],
+      "falsifier": "the development shell loses dune or ocaml",
+      "register": "fact",
+      "control": "sed -i '/dune_3/d' flake.nix",
       "waiver": null
     }
   ]

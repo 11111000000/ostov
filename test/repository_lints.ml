@@ -1,6 +1,9 @@
 (* The shape of the repository: every module of the core declares its
    interface, so its contract is reviewable without its implementation,
-   and the relation vocabulary stays the closed set the axioms name. *)
+   and the relation vocabulary stays the closed set the axioms name.
+   The walk is recursive: lib/ grows subdirectories (format today,
+   graph and policy tomorrow), and a module without an interface hides
+   its invariants wherever it lives. *)
 
 let failures = ref 0
 
@@ -23,15 +26,19 @@ let root =
 
 let () =
   let lib = Filename.concat root "lib" in
-  let entries = Array.to_list (Sys.readdir lib) in
-  let sources =
-    List.filter (fun name -> Filename.check_suffix name ".ml") entries
+  let rec modules dir =
+    Array.to_list (Sys.readdir dir)
+    |> List.concat_map (fun name ->
+           let path = Filename.concat dir name in
+           if Sys.is_directory path then modules path
+           else if Filename.check_suffix name ".ml" then [ path ]
+           else [])
   in
+  let sources = modules lib in
   List.iter
-    (fun name ->
-      let interface = name ^ "i" in
-      check (name ^ " has " ^ interface)
-        (Sys.file_exists (Filename.concat lib interface)))
+    (fun source ->
+      check (source ^ " has " ^ source ^ "i")
+        (Sys.file_exists (source ^ "i")))
     sources;
   check "the core has modules" (List.length sources >= 2);
   check "the relation vocabulary is closed"
