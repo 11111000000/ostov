@@ -74,6 +74,73 @@
       "register": "fact",
       "control": "sed -i 's/List.mem relation manifest.relations/List.mem relation (Relation.all @ manifest.relations)/' lib/facts.ml",
       "waiver": null
+    },
+    {
+      "id": "cert-laws",
+      "text": "the certificate digests the canonical fact multiset: order-independent, duplicate-sensitive, verifiable",
+      "scope": [ "lib/cert.ml", "lib/cert.mli", "test/cert_laws.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/cert_laws.exe"
+        }
+      ],
+      "falsifier": "the digest depends on the order of facts, or verify accepts a changed set",
+      "register": "fact",
+      "control": "sed -i 's/let canonical = List.sort compare_facts facts/let canonical = facts/' lib/cert.ml",
+      "waiver": null
+    },
+    {
+      "id": "control-laws",
+      "text": "the negative-control engine proves sensitivity: green subject, changed subject, refused verdict",
+      "scope": [
+        "lib/control.ml", "lib/control.mli", "test/control_laws.ml"
+      ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/control_laws.exe"
+        }
+      ],
+      "falsifier": "the engine calls Proven a checker that still passes",
+      "register": "fact",
+      "control": "sed -i 's/else Proven/else Not_sensitive/' lib/control.ml",
+      "waiver": null
+    },
+    {
+      "id": "format-laws",
+      "text": "the codecs are strict and deterministic: unknown fields, wrong versions and duplicated relations are errors",
+      "scope": [
+        "lib/format/codec.ml", "lib/format/codec.mli", "test/format_laws.ml"
+      ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/format_laws.exe"
+        }
+      ],
+      "falsifier": "the codec accepts an unknown field or a wrong schema version",
+      "register": "fact",
+      "control": "sed -i 's/| Some (name, _) -> Error (name ^ \": unknown field\")/| Some _ -> Ok ()/' lib/format/codec.ml",
+      "waiver": null
     }
   ]
 }
