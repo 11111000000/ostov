@@ -1,0 +1,70 @@
+#!/bin/sh
+# The user scenario of the CLI: emit a certificate, re-verify it,
+# refuse a tampered copy, and synthesize a control violation.
+
+set -e
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+nix develop -c dune build --root .
+cli="$root/_build/default/bin/ostov.exe"
+
+tmp=$(mktemp -d)
+trap 'rm -f "$tmp"/*.json; rmdir "$tmp" 2>/dev/null || true' EXIT
+
+cat > "$tmp/facts.json" <<'EOF'
+[
+  {"schema_version":1,"relation":"calls","source":"a.ts","target":"b.ts"},
+  {"schema_version":1,"relation":"imports","source":"a.ts","target":"b.ts"}
+]
+EOF
+
+cat > "$tmp/manifest.json" <<'EOF'
+{"schema_version":1,"language":"typescript","extractor":"scip-typescript","version":"0.4.0","relations":["imports"],"blindness":[]}
+EOF
+
+# Emit a certificate: a 64-hex digest over the fact count.
+"$cli" cert "$tmp/facts.json" > "$tmp/certificate.json"
+grep -q '"fact_count":2' "$tmp/certificate.json"
+grep -q '"facts_digest":"[0-9a-f]\{64\}"' "$tmp/certificate.json"
+
+# Re-verify the matching facts: holds, exit 0.
+"$cli" verify-cert "$tmp/certificate.json" "$tmp/facts.json"
+
+# Refuse a tampered copy: refuted, exit 1.
+sed 's/a\.ts/z.ts/' "$tmp/facts.json" > "$tmp/tampered.json"
+if "$cli" verify-cert "$tmp/certificate.json" "$tmp/tampered.json" > /dev/null 2>&1; then
+  echo "FAIL: verify-cert accepted a tampered facts file" >&2
+  exit 1
+fi
+
+# Synthesize a control violation from the manifest's blind spot.
+"$cli" control "$tmp/manifest.json" > "$tmp/violation.json"
+grep -q '"relation":"uses_symbol"' "$tmp/violation.json"
+grep -q '"source":"ostov-control://synthesized"' "$tmp/violation.json"
+
+# A complete manifest has nothing to synthesize: unknown, exit 3.
+cat > "$tmp/complete.json" <<'EOF'
+{"schema_version":1,"language":"go","extractor":"scip-go","version":"1.2.3","relations":["imports","uses_symbol","implements_nominal","satisfies_structural","calls"],"blindness":[]}
+EOF
+set +e
+"$cli" control "$tmp/complete.json" > /dev/null 2>&1
+status=$?
+set -e
+if [ "$status" -ne 3 ]; then
+  echo "FAIL: control over a complete manifest exited $status, expected 3" >&2
+  exit 1
+fi
+
+# A format error is an invocation error: exit 2.
+printf '%s\n' '{"schema_version":2}' > "$tmp/broken.json"
+set +e
+"$cli" cert "$tmp/broken.json" > /dev/null 2>&1
+status=$?
+set -e
+if [ "$status" -ne 2 ]; then
+  echo "FAIL: cert over a broken facts file exited $status, expected 2" >&2
+  exit 1
+fi
+
+echo "cli-scenario: PASS"

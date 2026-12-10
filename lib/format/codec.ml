@@ -81,15 +81,16 @@ let strings_field name items =
   | Some _ -> Error (name ^ ": not an array")
   | None -> Error (name ^ ": missing")
 
-let encode_fact fact =
-  Yojson.Safe.to_string
-    (`Assoc
-       [
-         ("schema_version", `Int schema_version);
-         ("relation", `String (Relation.to_string fact.Facts.relation));
-         ("source", `String fact.Facts.source);
-         ("target", `String fact.Facts.target);
-       ])
+let fact_json fact =
+  `Assoc
+    [
+      ("schema_version", `Int schema_version);
+      ("relation", `String (Relation.to_string fact.Facts.relation));
+      ("source", `String fact.Facts.source);
+      ("target", `String fact.Facts.target);
+    ]
+
+let encode_fact fact = Yojson.Safe.to_string (fact_json fact)
 
 let decode_fact text =
   match parse text with
@@ -161,3 +162,78 @@ let decode_manifest text =
               | _, _, Error error, _, _ | _, _, _, Error error, _
               | _, _, _, _, Error error ->
                   Error error)))
+
+let encode_facts facts =
+  Yojson.Safe.to_string (`List (List.map fact_json facts))
+
+let decode_facts text =
+  match Yojson.Safe.from_string text with
+  | exception Yojson.Json_error message -> Error ("json: " ^ message)
+  | `List members ->
+      let result =
+        List.fold_left
+          (fun acc (index, member) ->
+            match acc with
+            | Error error -> Error error
+            | Ok facts -> (
+                match decode_fact (Yojson.Safe.to_string member) with
+                | Error error ->
+                    Error ("facts[" ^ string_of_int index ^ "]: " ^ error)
+                | Ok fact -> Ok (fact :: facts)))
+          (Ok [])
+          (List.mapi (fun index member -> (index, member)) members)
+      in
+      (match result with
+       | Error error -> Error error
+       | Ok facts -> Ok (List.rev facts))
+  | _ -> Error "facts: not an array"
+
+let is_sha256_hex text =
+  String.length text = 64
+  && String.for_all
+       (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false)
+       text
+
+let digest_field items =
+  match List.assoc_opt "facts_digest" items with
+  | Some (`String digest) ->
+      if is_sha256_hex digest then Ok digest
+      else Error "facts_digest: not a SHA-256 hex digest"
+  | Some _ -> Error "facts_digest: not a string"
+  | None -> Error "facts_digest: missing"
+
+let count_field items =
+  match List.assoc_opt "fact_count" items with
+  | Some (`Int count) when count >= 0 -> Ok count
+  | Some (`Int count) ->
+      Error ("fact_count: " ^ string_of_int count ^ " is negative")
+  | Some _ -> Error "fact_count: not an integer"
+  | None -> Error "fact_count: missing"
+
+let certificate_json certificate =
+  `Assoc
+    [
+      ("schema_version", `Int schema_version);
+      ("facts_digest", `String certificate.Cert.facts_digest);
+      ("fact_count", `Int certificate.Cert.fact_count);
+    ]
+
+let encode_certificate certificate =
+  Yojson.Safe.to_string (certificate_json certificate)
+
+let decode_certificate text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> (
+      match
+        check_no_extra [ "schema_version"; "facts_digest"; "fact_count" ] items
+      with
+      | Error error -> Error error
+      | Ok () -> (
+          match version_field items with
+          | Error error -> Error error
+          | Ok () -> (
+              match (digest_field items, count_field items) with
+              | Ok digest, Ok count ->
+                  Ok { Cert.facts_digest = digest; fact_count = count }
+              | Error error, _ | _, Error error -> Error error)))

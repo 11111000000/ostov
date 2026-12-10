@@ -84,16 +84,37 @@ computable rules and the CLI boundaries of Ostov.
   type, a wrong version, an unknown relation name and a duplicated
   relation are errors that name the field.
 - Encoding is deterministic.
+- A facts file is a JSON array; each element decodes by the strict
+  fact codec; a non-array top level and any element error are errors
+  that name the element and the field.
+- A certificate encodes with exactly `schema_version` (1),
+  `facts_digest` (64 lowercase hex characters) and `fact_count`
+  (non-negative); decoding is strict.
 - The codec checks the shape; `Facts.validate_manifest` checks the
   semantics: layering, not duplication.
 - Carriers: `lib/format/codec.ml`; the laws live in
   `test/format_laws.ml`; their sensitivity is proven by a control that
   accepts unknown fields.
 
+## The laws of the CLI
+
+- `ostov cert <facts.json>` decodes the facts file, computes the
+  certificate and prints it; a decode or usage error exits `2`.
+- `ostov verify-cert <certificate.json> <facts.json>` exits `0` only
+  when digest and count both agree; a mismatch exits `1`; a decode or
+  usage error exits `2`.
+- `ostov control <manifest.json>` validates the manifest and prints
+  the synthesized minimal violation; a manifest that sees every
+  relation has nothing to synthesize and exits `3` — unknown, not
+  success.
+- Carrier: `bin/ostov.ml`; the scenario lives in `test/check_cli.sh`;
+  its sensitivity is proven by a control that turns the mismatch exit
+  into success.
+
 ## Planned contracts (not implemented)
 
-- Exit codes compatible with math-coding: `0` holds, `1` refuted, `2`
-  invocation error, `3` unknown, `5` broken tool.
+- The `5` exit code for a broken tool; the CLI already implements
+  `0`, `1`, `2` and `3`.
 - A verdict certificate: digests of the graph and the policy, a
   topological order, the list of edges; `ostov verify-cert` re-checks in
   O(edges).

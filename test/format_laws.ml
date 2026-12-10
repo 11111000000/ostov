@@ -37,6 +37,14 @@ let fact =
 let is_named error text =
   match error with Error message -> String.length message > 0 && message = text | Ok _ -> false
 
+let facts =
+  [
+    { Facts.relation = Relation.Calls; source = "a.ts"; target = "b.ts" };
+    { Facts.relation = Relation.Imports; source = "a.ts"; target = "b.ts" };
+  ]
+
+let certificate = Ostov.Cert.of_facts facts
+
 let () =
   check "encoding is deterministic"
     (Codec.encode_manifest complete = Codec.encode_manifest complete
@@ -87,6 +95,41 @@ let () =
     (match Codec.decode_fact "{" with
      | Error _ -> true
      | Ok _ -> false);
+  check "a facts list round-trips"
+    (Codec.decode_facts (Codec.encode_facts facts) = Ok facts);
+  check "facts-list encoding is deterministic"
+    (Codec.encode_facts facts = Codec.encode_facts facts);
+  check "a non-array facts file is rejected"
+    (is_named (Codec.decode_facts "{\"schema_version\":1}")
+       "facts: not an array");
+  check "a facts element error names the element"
+    (is_named
+       (Codec.decode_facts
+          "[{\"schema_version\":2,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"}]")
+       "facts[0]: schema_version: 2 is not 1");
+  check "a certificate round-trips"
+    (Codec.decode_certificate (Codec.encode_certificate certificate)
+    = Ok certificate);
+  check "a certificate digest must be lowercase hex"
+    (is_named
+       (Codec.decode_certificate
+          "{\"schema_version\":1,\"facts_digest\":\"abc\",\"fact_count\":2}")
+       "facts_digest: not a SHA-256 hex digest");
+  check "a negative fact_count is rejected"
+    (is_named
+       (Codec.decode_certificate
+          "{\"schema_version\":1,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":-1}")
+       "fact_count: -1 is negative");
+  check "an unknown certificate field is rejected"
+    (is_named
+       (Codec.decode_certificate
+          "{\"schema_version\":1,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2,\"extra\":1}")
+       "extra: unknown field");
+  check "a wrong certificate version is rejected"
+    (is_named
+       (Codec.decode_certificate
+          "{\"schema_version\":2,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2}")
+       "schema_version: 2 is not 1");
   if !failures = 0 then print_endline "format-laws: PASS"
   else begin
     Printf.printf "format-laws: %d failure(s)\n%!" !failures;
