@@ -11,9 +11,25 @@
       let
         pkgs = import nixpkgs { inherit system; };
         ocamlPackages = pkgs.ocamlPackages;
+        siteLibs = pkg:
+          "${pkg}/lib/ocaml/${ocamlPackages.ocaml.version}/site-lib";
+        ocamlPath = pkgs.lib.concatMapStringsSep ":" siteLibs [
+          ocamlPackages.yojson
+          ocamlPackages.digestif
+          ocamlPackages.eqaf
+        ];
       in {
         devShells.default = pkgs.mkShell {
-          packages = [ ocamlPackages.ocaml ocamlPackages.dune_3 ocamlPackages.yojson ocamlPackages.digestif ];
+          packages = [
+            ocamlPackages.ocaml
+            ocamlPackages.dune_3
+            ocamlPackages.yojson
+            ocamlPackages.digestif
+            ocamlPackages.eqaf
+          ];
+          shellHook = ''
+            export OCAMLPATH="${ocamlPath}"
+          '';
         };
       });
 }

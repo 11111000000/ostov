@@ -9,6 +9,11 @@
  (libraries ostov))
 
 (test
+ (name cert_laws)
+ (modules cert_laws)
+ (libraries ostov))
+
+(test
  (name control_laws)
  (modules control_laws)
  (libraries ostov))
