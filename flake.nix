@@ -13,7 +13,7 @@
         ocamlPackages = pkgs.ocamlPackages;
       in {
         devShells.default = pkgs.mkShell {
-          packages = [ ocamlPackages.ocaml ocamlPackages.dune_3 ];
+          packages = [ ocamlPackages.ocaml ocamlPackages.dune_3 ocamlPackages.yojson ocamlPackages.digestif ];
         };
       });
 }
