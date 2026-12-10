@@ -1,3 +1,4 @@
 (library
  (name ostov)
- (modules facts relation verdict))
+ (modules cert facts relation verdict)
+ (libraries digestif))

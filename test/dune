@@ -9,6 +9,11 @@
  (libraries ostov))
 
 (test
+ (name cert_laws)
+ (modules cert_laws)
+ (libraries ostov))
+
+(test
  (name repository_lints)
  (modules repository_lints)
  (libraries ostov))

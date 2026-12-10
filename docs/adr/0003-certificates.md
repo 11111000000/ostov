@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # A certificate for every green
@@ -23,3 +23,12 @@ the extractor versions, the environment fingerprint, the time).
 - Green becomes a re-verifiable claim, not a promise.
 - Provenance closes the forged "local run" scenario.
 - The certificate is versioned; an old format is rejected explicitly.
+
+
+## Implementation
+
+The v0 certificate lives in `lib/cert.ml`: the SHA-256 digest of the
+canonically serialized fact multiset (sorted by source, target, relation
+name) plus the fact count. `verify` recomputes both in O(facts) — the
+first proof-carrying verdict of Ostov, before the graph and the policy
+gain digests of their own.
