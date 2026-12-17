@@ -126,10 +126,23 @@ computable rules and the CLI boundaries of Ostov.
   their sensitivity is proven by a control that turns a new violation
   into an exemption.
 
+## The laws of evidence
+
+- An evidence record names one run: a non-empty command, the subject
+  certificate, the verdict and the caller's clock.
+- `exit_code` maps `holds` and `exempt` to `0`, `refuted` to `1` and
+  `unknown` to `3`; only a passing verdict exits `0`.
+- `ostov verify-cert` prints the record as strict JSON and exits by
+  the verdict; an unexpected internal failure exits `5` — a broken
+  tool is neither an invocation error nor a refutation.
+- The verdict and evidence codecs are strict: a missing field, an
+  unknown field, a wrong version and a wrong shape name the field.
+- Carriers: `lib/evidence.ml`, `lib/format/codec.ml`; the laws live in
+  `test/evidence_laws.ml` and `test/format_laws.ml`; the scenario in
+  `test/check_cli.sh`.
+
 ## Planned contracts (not implemented)
 
-- The `5` exit code for a broken tool; the CLI already implements
-  `0`, `1`, `2` and `3`.
 - A verdict certificate: digests of the graph and the policy, a
   topological order, the list of edges; `ostov verify-cert` re-checks in
   O(edges).

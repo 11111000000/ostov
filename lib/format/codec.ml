@@ -221,19 +221,127 @@ let certificate_json certificate =
 let encode_certificate certificate =
   Yojson.Safe.to_string (certificate_json certificate)
 
+let certificate_of_items items =
+  match
+    check_no_extra [ "schema_version"; "facts_digest"; "fact_count" ] items
+  with
+  | Error error -> Error error
+  | Ok () -> (
+      match version_field items with
+      | Error error -> Error error
+      | Ok () -> (
+          match (digest_field items, count_field items) with
+          | Ok digest, Ok count ->
+              Ok { Cert.facts_digest = digest; fact_count = count }
+          | Error error, _ | _, Error error -> Error error))
+
 let decode_certificate text =
   match parse text with
   | Error error -> Error error
-  | Ok items -> (
-      match
-        check_no_extra [ "schema_version"; "facts_digest"; "fact_count" ] items
-      with
+  | Ok items -> certificate_of_items items
+
+let verdict_json = function
+  | Verdict.Holds -> `Assoc [ ("kind", `String "holds") ]
+  | Verdict.Refuted reason ->
+      `Assoc [ ("kind", `String "refuted"); ("reason", `String reason) ]
+  | Verdict.Unknown reason ->
+      `Assoc [ ("kind", `String "unknown"); ("reason", `String reason) ]
+  | Verdict.Exempt reason ->
+      `Assoc [ ("kind", `String "exempt"); ("reason", `String reason) ]
+
+let encode_verdict verdict = Yojson.Safe.to_string (verdict_json verdict)
+
+let verdict_of_items items =
+  let known =
+    match List.assoc_opt "kind" items with
+    | Some (`String "holds") -> [ "kind" ]
+    | Some (`String ("refuted" | "unknown" | "exempt")) ->
+        [ "kind"; "reason" ]
+    | _ -> [ "kind" ]
+  in
+  match check_no_extra known items with
+  | Error error -> Error error
+  | Ok () -> (
+      match List.assoc_opt "kind" items with
+      | Some (`String "holds") -> Ok Verdict.Holds
+      | Some (`String kind) -> (
+          match kind with
+          | "refuted" | "unknown" | "exempt" -> (
+              match List.assoc_opt "reason" items with
+              | Some (`String reason) ->
+                  if kind = "refuted" then Ok (Verdict.Refuted reason)
+                  else if kind = "unknown" then Ok (Verdict.Unknown reason)
+                  else Ok (Verdict.Exempt reason)
+              | Some _ -> Error "reason: not a string"
+              | None -> Error "reason: missing")
+          | _ -> Error ("kind: " ^ kind ^ " is not a verdict"))
+      | Some _ -> Error "kind: not a string"
+      | None -> Error "kind: missing")
+
+let decode_verdict text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> verdict_of_items items
+
+let at_field items =
+  match List.assoc_opt "at" items with
+  | Some (`Int at) when at >= 0 -> Ok at
+  | Some (`Int at) -> Error ("at: " ^ string_of_int at ^ " is negative")
+  | Some _ -> Error "at: not an integer"
+  | None -> Error "at: missing"
+
+let evidence_json record =
+  `Assoc
+    [
+      ("schema_version", `Int schema_version);
+      ("command", `String record.Evidence.command);
+      ("subject", certificate_json record.Evidence.subject);
+      ("verdict", verdict_json record.Evidence.verdict);
+      ("at", `Int record.Evidence.at);
+    ]
+
+let encode_evidence record = Yojson.Safe.to_string (evidence_json record)
+
+let evidence_of_items items =
+  match
+    check_no_extra
+      [ "schema_version"; "command"; "subject"; "verdict"; "at" ]
+      items
+  with
+  | Error error -> Error error
+  | Ok () -> (
+      match version_field items with
       | Error error -> Error error
       | Ok () -> (
-          match version_field items with
+          match string_field "command" items with
           | Error error -> Error error
-          | Ok () -> (
-              match (digest_field items, count_field items) with
-              | Ok digest, Ok count ->
-                  Ok { Cert.facts_digest = digest; fact_count = count }
-              | Error error, _ | _, Error error -> Error error)))
+          | Ok command -> (
+              match List.assoc_opt "subject" items with
+              | Some (`Assoc subject_items) -> (
+                  match certificate_of_items subject_items with
+                  | Error error -> Error error
+                  | Ok subject -> (
+                      match List.assoc_opt "verdict" items with
+                      | Some (`Assoc verdict_items) -> (
+                          match verdict_of_items verdict_items with
+                          | Error error -> Error error
+                          | Ok verdict -> (
+                              match at_field items with
+                              | Error error -> Error error
+                              | Ok at ->
+                                  Ok
+                                    {
+                                      Evidence.command = command;
+                                      subject;
+                                      verdict;
+                                      at;
+                                    }))
+                      | Some _ -> Error "verdict: not an object"
+                      | None -> Error "verdict: missing"))
+              | Some _ -> Error "subject: not an object"
+              | None -> Error "subject: missing")))
+
+let decode_evidence text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> evidence_of_items items

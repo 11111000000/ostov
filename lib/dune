@@ -1,4 +1,4 @@
 (library
  (name ostov)
- (modules cert control facts ratchet relation verdict)
+ (modules cert control evidence facts ratchet relation verdict)
  (libraries digestif))

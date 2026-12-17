@@ -1,6 +1,6 @@
 (* The CLI of Ostov: thin I/O over the pure domain. The commands keep
    the mathc-compatible exit codes of ADR 0005: 0 holds, 1 refuted,
-   2 invocation error, 3 unknown; 5 stays reserved for a broken tool. *)
+   2 invocation error, 3 unknown, 5 the tool itself broke. *)
 
 let usage =
   "usage: ostov cert <facts.json>\n\
@@ -24,7 +24,7 @@ let read_file path =
           close_in_noerr ic;
           Error ("ostov: " ^ message))
 
-let () =
+let run () =
   match Sys.argv with
   | [| _; "cert"; facts_path |] -> (
       match read_file facts_path with
@@ -43,10 +43,24 @@ let () =
           with
           | Error message, _ | _, Error message -> fail_usage message
           | Ok certificate, Ok facts ->
-              if Ostov.Cert.verify certificate facts then ()
-              else (
-                prerr_endline "ostov: the certificate does not match the facts";
-                exit 1)))
+              let verdict =
+                if Ostov.Cert.verify certificate facts then
+                  Ostov.Verdict.Holds
+                else
+                  Ostov.Verdict.Refuted "the certificate does not match the facts"
+              in
+              let record =
+                {
+                  Ostov.Evidence.command =
+                    String.concat " " (Array.to_list Sys.argv);
+                  subject = certificate;
+                  verdict;
+                  at = int_of_float (Unix.time ());
+                }
+              in
+              print_string (Ostov_format.Codec.encode_evidence record);
+              print_newline ();
+              exit (Ostov.Evidence.exit_code verdict)))
   | [| _; "control"; manifest_path |] -> (
       match read_file manifest_path with
       | Error message -> fail_usage message
@@ -69,3 +83,12 @@ let () =
       Printf.printf "relations: %s\n"
         (String.concat " " (List.map Ostov.Relation.to_string Ostov.Relation.all))
   | _ -> fail_usage "unknown command or wrong number of arguments"
+
+let () =
+  try run () with
+  | Sys_error message | Failure message ->
+      prerr_endline ("ostov: broken tool: " ^ message);
+      exit 5
+  | exn ->
+      prerr_endline ("ostov: broken tool: " ^ Printexc.to_string exn);
+      exit 5

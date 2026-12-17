@@ -44,7 +44,7 @@ mathc next
 
 v0.1 fractal skeleton: typed verdict lattice and closed relation model
 
-10 claim(s).
+11 claim(s).
 
 ```sh
 mathc run
