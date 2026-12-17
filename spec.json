@@ -272,6 +272,27 @@
       "register": "fact",
       "control": "sed -i 's/Facts.supports manifest relation/List.mem relation Relation.all/' lib/policy.ml",
       "waiver": null
+    },
+    {
+      "id": "graph-laws",
+      "text": "the graph is canonical and content-addressed: incremental equals rebuild, the digest is order-independent, the certificate re-checks in one linear pass",
+      "scope": [ "lib/graph.ml", "lib/graph.mli", "test/graph_laws.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/graph_laws.exe"
+        }
+      ],
+      "falsifier": "a certificate with a backward edge or over another graph verifies",
+      "register": "fact",
+      "control": "sed -i 's/| Some before, Some after -> before < after/| Some _, Some _ -> true/' lib/graph.ml",
+      "waiver": null
     }
   ]
 }

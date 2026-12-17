@@ -49,12 +49,12 @@ Exit codes: `0` holds, `1` refuted, `2` invocation error, `3` unknown;
 ## Structure
 
 - `lib/` — pure domain: `relation`, `verdict`, `facts`, `cert`,
-  `control`, `ratchet`, `evidence`, `policy`, `format/codec`. No
-  I/O, an `.mli` for every module.
+  `control`, `ratchet`, `evidence`, `policy`, `graph`,
+  `format/codec`. No I/O, an `.mli` for every module.
 - `bin/` — the CLI.
 - `test/` — law suites: lattice, facts, certificates, controls,
-  ratchet, evidence, policy, codecs, repository shape (accepting and
-  rejecting).
+  ratchet, evidence, policy, graph, codecs, repository shape
+  (accepting and rejecting).
 - `docs/` — architecture and ADRs.
 - `spec.json` — the math-coding claims of the project itself.
 

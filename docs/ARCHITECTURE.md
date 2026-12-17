@@ -11,6 +11,7 @@ lib/control.{ml,mli}     the negative-control engine over fact-list checkers
 lib/ratchet.{ml,mli}     the ratchet: a baseline that only shrinks, with terms
 lib/evidence.{ml,mli}    evidence records and the mathc exit codes
 lib/policy.{ml,mli}      policy as data: a because, declared relations, composable forbids
+lib/graph.{ml,mli}       the typed graph: content-addressed, incremental, topological order
 lib/format/codec.{ml,mli} strict versioned JSON codecs for facts, manifests and certificates
 bin/ostov.ml             the CLI: cert, verify-cert, control
 test/laws.ml             the lattice laws (accepting and rejecting)
@@ -20,6 +21,7 @@ test/control_laws.ml     the control-protocol laws (accepting and rejecting)
 test/ratchet_laws.ml     the ratchet laws (accepting and rejecting)
 test/evidence_laws.ml    the evidence laws (exit codes, record shape)
 test/policy_laws.ml      the policy laws (composing, blindness, violations)
+test/graph_laws.ml       the graph laws (canonical shape, digest, certificate)
 test/format_laws.ml      the codec laws (accepting and rejecting)
 test/repository_lints.ml the repository shape: .mli, closed vocabulary
 test/check_cli.sh        the CLI user scenario
@@ -31,7 +33,6 @@ modules.
 
 ## The planned modules, in order of appearance
 
-- `ostov_graph` — the typed graph, content-addressed, incremental.
 - `ostov_report` — text/json/sarif/mermaid/d2.
 
 The rule for a module's appearance: an ADR first, then the interface
