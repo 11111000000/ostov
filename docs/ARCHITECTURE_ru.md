@@ -10,6 +10,7 @@ lib/cert.{ml,mli}        сертификат: дайджест и счётчи�
 lib/control.{ml,mli}     движок отрицательных контролей над чекерами списков фактов
 lib/ratchet.{ml,mli}     рэтчет: базлайн, который только сжимается, со сроками
 lib/evidence.{ml,mli}    evidence-записи и коды выхода mathc
+lib/policy.{ml,mli}      политика-данные: because, объявленные отношения, композируемые запреты
 lib/format/codec.{ml,mli} строгие версио­нированные JSON-кодеки фактов, манифестов и сертификатов
 bin/ostov.ml             CLI: cert, verify-cert, control
 test/laws.ml             законы решётки (принимающие и отвергающие)
@@ -18,6 +19,7 @@ test/cert_laws.ml        законы сертификатов (принимаю
 test/control_laws.ml     законы протокола контролей (принимающие и отвергающие)
 test/ratchet_laws.ml     законы рэтчета (принимающие и отвергающие)
 test/evidence_laws.ml    законы evidence (коды выхода, форма записи)
+test/policy_laws.ml      законы политики (композиция, слепота, нарушения)
 test/format_laws.ml      законы кодеков (принимающие и отвергающие)
 test/repository_lints.ml форма репозитория: .mli, замкнутый словарь
 test/check_cli.sh        пользовательский сценарий CLI
@@ -28,8 +30,6 @@ test/check_cli.sh        пользовательский сценарий CLI
 
 ## Планируемые модули (в порядке появления)
 
-- `ostov_policy` — политика-данные: schema, обязательный `because`,
-  условия с композицией.
 - `ostov_graph` — типизированный граф, контент-адресуемый,
   инкрементальный.
 - `ostov_report` — text/json/sarif/mermaid/d2.
