@@ -204,6 +204,29 @@
       "register": "fact",
       "control": "sed -i 's/exit 1/exit 0/' bin/ostov.ml",
       "waiver": null
+    },
+    {
+      "id": "ratchet-laws",
+      "text": "the ratchet only shrinks: known violations pass with terms, new and expired ones refute, fixed entries disappear",
+      "scope": [
+        "lib/ratchet.ml", "lib/ratchet.mli", "test/ratchet_laws.ml"
+      ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/ratchet_laws.exe"
+        }
+      ],
+      "falsifier": "a new violation or an expired term passes the ratchet",
+      "register": "fact",
+      "control": "sed -i 's/Verdict.Refuted (\"new violation/Verdict.Exempt (\"new violation/' lib/ratchet.ml",
+      "waiver": null
     }
   ]
 }
