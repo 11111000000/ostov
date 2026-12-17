@@ -158,11 +158,27 @@ computable rules and the CLI boundaries of Ostov.
   their sensitivity is proven by a control that pretends every
   relation is visible.
 
-## Planned contracts (not implemented)
+## The laws of the graph
 
-- A verdict certificate: digests of the graph and the policy, a
-  topological order, the list of edges; `ostov verify-cert` re-checks in
-  O(edges).
+- The graph is canonical: nodes are the sorted, unique endpoints of
+  the fact multiset; edges are the facts in canonical order (source,
+  target, relation name). `of_facts` is exactly the fold of `add`s
+  over `empty`; `remove` drops one occurrence.
+- `digest` is the SHA-256 of the canonical serialization (nodes,
+  then edges): order-independent and duplicate-sensitive — the
+  content address of the graph.
+- `topological` runs Kahn's algorithm over all edges: a DAG yields a
+  deterministic order; a cycle yields an error that names the blocked
+  nodes. A cyclic graph refuses to certify.
+- The verdict certificate carries the digests of the graph and the
+  policy, the topological order and the edge list. `verify` holds
+  only when every part agrees — digest, policy, edges, and the order
+  is a permutation of the nodes in which every edge points forward.
+  Re-verification is linear in nodes and edges; the CLI binding
+  arrives with the closing step.
+- Carriers: `lib/graph.ml`; the laws live in `test/graph_laws.ml`;
+  their sensitivity is proven by a control that accepts an order
+  with backward edges.
 
 ## Observations
 
