@@ -141,6 +141,23 @@ computable rules and the CLI boundaries of Ostov.
   `test/evidence_laws.ml` and `test/format_laws.ml`; the scenario in
   `test/check_cli.sh`.
 
+## The laws of policy
+
+- A rule is data: a non-empty `name`, a non-empty `because`, the
+  non-empty set of `relations` it reads (no duplicates) and a
+  composable `forbids` condition over one fact — relations, source
+  and target prefixes, `all`, `any`, `not`.
+- A predicate names no relation the rule does not read; empty
+  prefixes and empty compositions are invalid.
+- `check manifest rule facts` joins blindness and violations: a rule
+  that reads a relation the manifest does not list is `unknown` and
+  never passes; a fact inside the rule's relations that matches
+  `forbids` is `refuted` and names the rule and the fact. A blind
+  rule that still found a violation is `refuted` with both reasons.
+- Carriers: `lib/policy.ml`; the laws live in `test/policy_laws.ml`;
+  their sensitivity is proven by a control that pretends every
+  relation is visible.
+
 ## Planned contracts (not implemented)
 
 - A verdict certificate: digests of the graph and the policy, a

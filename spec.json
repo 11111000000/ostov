@@ -251,6 +251,27 @@
       "register": "fact",
       "control": "sed -i 's/| Verdict.Unknown _ -> 3/| Verdict.Unknown _ -> 0/' lib/evidence.ml",
       "waiver": null
+    },
+    {
+      "id": "policy-laws",
+      "text": "a rule carries a because and declared relations: a blind rule is unknown, violations refute, conditions compose",
+      "scope": [ "lib/policy.ml", "lib/policy.mli", "test/policy_laws.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/policy_laws.exe"
+        }
+      ],
+      "falsifier": "a blind rule passes silently or a matching violation holds",
+      "register": "fact",
+      "control": "sed -i 's/Facts.supports manifest relation/List.mem relation Relation.all/' lib/policy.ml",
+      "waiver": null
     }
   ]
 }
