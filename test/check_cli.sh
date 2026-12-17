@@ -28,15 +28,19 @@ EOF
 grep -q '"fact_count":2' "$tmp/certificate.json"
 grep -q '"facts_digest":"[0-9a-f]\{64\}"' "$tmp/certificate.json"
 
-# Re-verify the matching facts: holds, exit 0.
-"$cli" verify-cert "$tmp/certificate.json" "$tmp/facts.json"
+# Re-verify the matching facts: holds, exit 0, evidence on stdout.
+"$cli" verify-cert "$tmp/certificate.json" "$tmp/facts.json" > "$tmp/evidence.json"
+grep -q '"kind":"holds"' "$tmp/evidence.json"
+grep -q '"command":"' "$tmp/evidence.json"
+grep -q '"fact_count":2' "$tmp/evidence.json"
 
-# Refuse a tampered copy: refuted, exit 1.
+# Refuse a tampered copy: refuted, exit 1, evidence names the verdict.
 sed 's/a\.ts/z.ts/' "$tmp/facts.json" > "$tmp/tampered.json"
-if "$cli" verify-cert "$tmp/certificate.json" "$tmp/tampered.json" > /dev/null 2>&1; then
+if "$cli" verify-cert "$tmp/certificate.json" "$tmp/tampered.json" > "$tmp/refuted.json" 2> /dev/null; then
   echo "FAIL: verify-cert accepted a tampered facts file" >&2
   exit 1
 fi
+grep -q '"kind":"refuted"' "$tmp/refuted.json"
 
 # Synthesize a control violation from the manifest's blind spot.
 "$cli" control "$tmp/manifest.json" > "$tmp/violation.json"

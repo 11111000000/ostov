@@ -24,6 +24,11 @@
  (libraries ostov))
 
 (test
+ (name evidence_laws)
+ (modules evidence_laws)
+ (libraries ostov))
+
+(test
  (name format_laws)
  (modules format_laws)
  (libraries ostov_format ostov))

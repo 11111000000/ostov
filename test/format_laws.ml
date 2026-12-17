@@ -45,6 +45,14 @@ let facts =
 
 let certificate = Ostov.Cert.of_facts facts
 
+let evidence =
+  {
+    Ostov.Evidence.command = "ostov verify-cert certificate.json facts.json";
+    subject = certificate;
+    verdict = Verdict.Refuted "the certificate does not match the facts";
+    at = 100;
+  }
+
 let () =
   check "encoding is deterministic"
     (Codec.encode_manifest complete = Codec.encode_manifest complete
@@ -129,6 +137,45 @@ let () =
     (is_named
        (Codec.decode_certificate
           "{\"schema_version\":2,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2}")
+       "schema_version: 2 is not 1");
+  check "verdicts round-trip"
+    (List.for_all
+       (fun verdict ->
+         Codec.decode_verdict (Codec.encode_verdict verdict) = Ok verdict)
+       [ Verdict.Holds;
+         Verdict.Refuted "a";
+         Verdict.Unknown "u";
+         Verdict.Exempt "e" ]);
+  check "an unknown verdict kind is rejected"
+    (is_named (Codec.decode_verdict "{\"kind\":\"maybe\"}")
+       "kind: maybe is not a verdict");
+  check "a verdict without a reason is rejected"
+    (is_named (Codec.decode_verdict "{\"kind\":\"refuted\"}")
+       "reason: missing");
+  check "holds carries no reason"
+    (is_named (Codec.decode_verdict "{\"kind\":\"holds\",\"reason\":\"x\"}")
+       "reason: unknown field");
+  check "an evidence record round-trips"
+    (Codec.decode_evidence (Codec.encode_evidence evidence) = Ok evidence);
+  check "a non-object verdict in evidence is rejected"
+    (is_named
+       (Codec.decode_evidence
+          "{\"schema_version\":1,\"command\":\"ostov\",\"subject\":{\"schema_version\":1,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2},\"verdict\":\"holds\",\"at\":1}")
+       "verdict: not an object");
+  check "an unknown evidence field is rejected"
+    (is_named
+       (Codec.decode_evidence
+          "{\"schema_version\":1,\"command\":\"ostov\",\"subject\":{\"schema_version\":1,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2},\"verdict\":{\"kind\":\"holds\"},\"at\":1,\"extra\":1}")
+       "extra: unknown field");
+  check "a negative evidence clock is rejected"
+    (is_named
+       (Codec.decode_evidence
+          "{\"schema_version\":1,\"command\":\"ostov\",\"subject\":{\"schema_version\":1,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2},\"verdict\":{\"kind\":\"holds\"},\"at\":-1}")
+       "at: -1 is negative");
+  check "a wrong evidence version is rejected"
+    (is_named
+       (Codec.decode_evidence
+          "{\"schema_version\":2,\"command\":\"ostov\",\"subject\":{\"schema_version\":1,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2},\"verdict\":{\"kind\":\"holds\"},\"at\":1}")
        "schema_version: 2 is not 1");
   if !failures = 0 then print_endline "format-laws: PASS"
   else begin

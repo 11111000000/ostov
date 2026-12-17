@@ -1,4 +1,4 @@
 (executable
  (name ostov)
  (modules ostov)
- (libraries ostov ostov_format))
+ (libraries ostov ostov_format unix))

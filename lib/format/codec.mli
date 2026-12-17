@@ -27,3 +27,16 @@ val decode_facts : string -> (Facts.fact list, string) result
 val encode_certificate : Cert.t -> string
 
 val decode_certificate : string -> (Cert.t, string) result
+
+(** The strict codec for a verdict: [kind] and, for every kind except
+    [holds], [reason]. *)
+val encode_verdict : Verdict.t -> string
+
+val decode_verdict : string -> (Verdict.t, string) result
+
+(** The strict codec for the evidence of one verification run:
+    [schema_version] (1), [command], [subject] (a certificate object),
+    [verdict] (a verdict object) and [at] (non-negative). *)
+val encode_evidence : Evidence.t -> string
+
+val decode_evidence : string -> (Evidence.t, string) result

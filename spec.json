@@ -186,10 +186,11 @@
     },
     {
       "id": "cli-scenario",
-      "text": "the CLI scenario holds: cert emits a certificate, verify-cert re-checks and refuses tampering, control synthesizes and reports full sight as unknown",
+      "text": "the CLI scenario holds: cert emits a certificate, verify-cert re-checks, refuses tampering and emits evidence, control synthesizes and reports full sight as unknown",
       "scope": [
         "bin/ostov.ml", "bin/dune", "test/check_cli.sh",
-        "lib/format/codec.ml", "lib/format/codec.mli"
+        "lib/format/codec.ml", "lib/format/codec.mli", "lib/evidence.ml",
+        "lib/evidence.mli"
       ],
       "source": null,
       "owner": "az",
@@ -202,7 +203,7 @@
       ],
       "falsifier": "the CLI accepts a tampered facts file or reports a complete manifest as success",
       "register": "fact",
-      "control": "sed -i 's/exit 1/exit 0/' bin/ostov.ml",
+      "control": "sed -i 's/exit (Ostov.Evidence.exit_code verdict)/exit 0/' bin/ostov.ml",
       "waiver": null
     },
     {
@@ -226,6 +227,29 @@
       "falsifier": "a new violation or an expired term passes the ratchet",
       "register": "fact",
       "control": "sed -i 's/Verdict.Refuted (\"new violation/Verdict.Exempt (\"new violation/' lib/ratchet.ml",
+      "waiver": null
+    },
+    {
+      "id": "evidence-laws",
+      "text": "evidence names the run and the verdict maps to mathc exit codes: unknown never exits 0",
+      "scope": [
+        "lib/evidence.ml", "lib/evidence.mli", "test/evidence_laws.ml"
+      ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/evidence_laws.exe"
+        }
+      ],
+      "falsifier": "unknown exits 0 or a record without a command passes",
+      "register": "fact",
+      "control": "sed -i 's/| Verdict.Unknown _ -> 3/| Verdict.Unknown _ -> 0/' lib/evidence.ml",
       "waiver": null
     }
   ]
