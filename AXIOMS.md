@@ -111,6 +111,21 @@ computable rules and the CLI boundaries of Ostov.
   its sensitivity is proven by a control that turns the mismatch exit
   into success.
 
+## The laws of the ratchet
+
+- A baseline entry is a violating fact and a term: a non-empty owner,
+  a non-empty reason and an optional expiry on the caller's clock.
+- `check ~now baseline violations` joins one verdict per violation: a
+  baseline violation with a valid term is `exempt` and names the owner
+  and the reason; a new violation and an expired term are `refuted`
+  and name the fact. Worst-wins: one new violation refutes the run.
+- `shrink baseline violations` keeps only the entries whose
+  violations are still present, in canonical order (source, target,
+  relation name); it never adds an entry.
+- Carriers: `lib/ratchet.ml`; the laws live in `test/ratchet_laws.ml`;
+  their sensitivity is proven by a control that turns a new violation
+  into an exemption.
+
 ## Planned contracts (not implemented)
 
 - The `5` exit code for a broken tool; the CLI already implements
@@ -118,7 +133,6 @@ computable rules and the CLI boundaries of Ostov.
 - A verdict certificate: digests of the graph and the policy, a
   topological order, the list of edges; `ostov verify-cert` re-checks in
   O(edges).
-- A decision record: owner, reason, validity interval.
 
 ## Observations
 

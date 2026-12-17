@@ -19,6 +19,11 @@
  (libraries ostov))
 
 (test
+ (name ratchet_laws)
+ (modules ratchet_laws)
+ (libraries ostov))
+
+(test
  (name format_laws)
  (modules format_laws)
  (libraries ostov_format ostov))
