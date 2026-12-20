@@ -12,8 +12,9 @@ lib/ratchet.{ml,mli}     рэтчет: базлайн, который тольк
 lib/evidence.{ml,mli}    evidence-записи и коды выхода mathc
 lib/policy.{ml,mli}      политика-данные: because, объявленные отношения, композируемые запреты
 lib/graph.{ml,mli}       типизированный граф: адресация по содержимому, инкрементальный, топологический порядок
+lib/extractor.{ml,mli}   первый экстрактор: файлы dune в факты imports
 lib/format/codec.{ml,mli} строгие версио­нированные JSON-кодеки фактов, манифестов и сертификатов
-bin/ostov.ml             CLI: cert, verify-cert, control
+bin/ostov.ml             CLI: cert, extract, verify-cert, control
 test/laws.ml             законы решётки (принимающие и отвергающие)
 test/facts.ml            законы манифестов (принимающие и отвергающие)
 test/cert_laws.ml        законы сертификатов (принимающие и отвергающие)
@@ -22,6 +23,7 @@ test/ratchet_laws.ml     законы рэтчета (принимающие и 
 test/evidence_laws.ml    законы evidence (коды выхода, форма записи)
 test/policy_laws.ml      законы политики (композиция, слепота, нарушения)
 test/graph_laws.ml       законы графа (каноническая форма, дайджест, сертификат)
+test/extractor_laws.ml   законы экстрактора (согласованность манифеста, строгость)
 test/format_laws.ml      законы кодеков (принимающие и отвергающие)
 test/repository_lints.ml форма репозитория: .mli, замкнутый словарь
 test/check_cli.sh        пользовательский сценарий CLI
