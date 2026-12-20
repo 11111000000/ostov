@@ -186,11 +186,11 @@
     },
     {
       "id": "cli-scenario",
-      "text": "the CLI scenario holds: cert emits a certificate, verify-cert re-checks, refuses tampering and emits evidence, control synthesizes and reports full sight as unknown",
+      "text": "the CLI scenario holds: cert emits a certificate, extract reads the project's own dune, verify-cert re-checks, refuses tampering and emits evidence, control synthesizes and reports full sight as unknown",
       "scope": [
         "bin/ostov.ml", "bin/dune", "test/check_cli.sh",
         "lib/format/codec.ml", "lib/format/codec.mli", "lib/evidence.ml",
-        "lib/evidence.mli"
+        "lib/evidence.mli", "lib/extractor.ml", "lib/extractor.mli"
       ],
       "source": null,
       "owner": "az",
@@ -292,6 +292,29 @@
       "falsifier": "a certificate with a backward edge or over another graph verifies",
       "register": "fact",
       "control": "sed -i 's/| Some before, Some after -> before < after/| Some _, Some _ -> true/' lib/graph.ml",
+      "waiver": null
+    },
+    {
+      "id": "extractor-laws",
+      "text": "the dune extractor emits only imports its manifest accepts: a named blindness, strict on malformed input",
+      "scope": [
+        "lib/extractor.ml", "lib/extractor.mli", "test/extractor_laws.ml"
+      ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/extractor_laws.exe"
+        }
+      ],
+      "falsifier": "the extractor emits facts outside its manifest or swallows malformed input",
+      "register": "fact",
+      "control": "sed -i 's/let fact_relation = Relation.Imports/let fact_relation = Relation.Calls/' lib/extractor.ml",
       "waiver": null
     }
   ]

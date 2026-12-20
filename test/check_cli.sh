@@ -47,6 +47,23 @@ grep -q '"kind":"refuted"' "$tmp/refuted.json"
 grep -q '"relation":"uses_symbol"' "$tmp/violation.json"
 grep -q '"source":"ostov-control://synthesized"' "$tmp/violation.json"
 
+# Extract the facts of the project's own dune file: dogfood.
+"$cli" extract lib/dune > "$tmp/extracted.json"
+grep -q '"relation":"imports"' "$tmp/extracted.json"
+grep -q '"source":"ostov"' "$tmp/extracted.json"
+grep -q '"target":"digestif"' "$tmp/extracted.json"
+
+# A malformed dune file is an invocation error: exit 2.
+printf '%s\n' '(library (name broken' > "$tmp/broken-dune"
+set +e
+"$cli" extract "$tmp/broken-dune" > /dev/null 2>&1
+status=$?
+set -e
+if [ "$status" -ne 2 ]; then
+  echo "FAIL: extract over a broken dune file exited $status, expected 2" >&2
+  exit 1
+fi
+
 # A complete manifest has nothing to synthesize: unknown, exit 3.
 cat > "$tmp/complete.json" <<'EOF'
 {"schema_version":1,"language":"go","extractor":"scip-go","version":"1.2.3","relations":["imports","uses_symbol","implements_nominal","satisfies_structural","calls"],"blindness":[]}

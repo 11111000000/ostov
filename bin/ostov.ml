@@ -4,6 +4,7 @@
 
 let usage =
   "usage: ostov cert <facts.json>\n\
+   \  ostov extract <dune-file>\n\
    \  ostov verify-cert <certificate.json> <facts.json>\n\
    \  ostov control <manifest.json>"
 
@@ -26,6 +27,15 @@ let read_file path =
 
 let run () =
   match Sys.argv with
+  | [| _; "extract"; dune_path |] -> (
+      match read_file dune_path with
+      | Error message -> fail_usage message
+      | Ok text -> (
+          match Ostov.Extractor.facts text with
+          | Error message -> fail_usage message
+          | Ok facts ->
+              print_string (Ostov_format.Codec.encode_facts facts);
+              print_newline ()))
   | [| _; "cert"; facts_path |] -> (
       match read_file facts_path with
       | Error message -> fail_usage message

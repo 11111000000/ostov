@@ -180,6 +180,23 @@ computable rules and the CLI boundaries of Ostov.
   their sensitivity is proven by a control that accepts an order
   with backward edges.
 
+## The laws of the first extractor
+
+- The extractor of dune files sees only `imports`: every `library`,
+  `executable` or `test` stanza with a plain `(name X)` field yields
+  one fact per plain atom in `(libraries ...)` — source `X`, target
+  the dependency — in canonical order.
+- The manifest declares the blindness: module-level opens, uses,
+  matches and calls; variable, selected and non-atom dependencies;
+  directories without a dune file; the collapse of same-named
+  library and executable.
+- The manifest accepts every fact the extractor produces; a control
+  violation still exists outside its sight.
+- Malformed input is an error, never an empty success.
+- Carrier: `lib/extractor.ml`; the laws live in
+  `test/extractor_laws.ml`; their sensitivity is proven by a control
+  that makes the extractor emit facts outside its manifest.
+
 ## Observations
 
 1. Merging reasons is a set: `refuted "a; b"` equals the result of any

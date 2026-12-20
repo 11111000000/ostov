@@ -39,6 +39,7 @@ mathc run             # full gate
 
 ```sh
 ostov cert facts.json > certificate.json
+ostov extract lib/dune > facts.json
 ostov verify-cert certificate.json facts.json
 ostov control manifest.json
 ```
@@ -49,12 +50,12 @@ Exit codes: `0` holds, `1` refuted, `2` invocation error, `3` unknown;
 ## Structure
 
 - `lib/` — pure domain: `relation`, `verdict`, `facts`, `cert`,
-  `control`, `ratchet`, `evidence`, `policy`, `graph`,
+  `control`, `ratchet`, `evidence`, `policy`, `graph`, `extractor`,
   `format/codec`. No I/O, an `.mli` for every module.
 - `bin/` — the CLI.
 - `test/` — law suites: lattice, facts, certificates, controls,
-  ratchet, evidence, policy, graph, codecs, repository shape
-  (accepting and rejecting).
+  ratchet, evidence, policy, graph, extractor, codecs, repository
+  shape (accepting and rejecting).
 - `docs/` — architecture and ADRs.
 - `spec.json` — the math-coding claims of the project itself.
 
