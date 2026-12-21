@@ -44,6 +44,11 @@
  (libraries ostov))
 
 (test
+ (name report_laws)
+ (modules report_laws)
+ (libraries ostov yojson))
+
+(test
  (name format_laws)
  (modules format_laws)
  (libraries ostov_format ostov))

@@ -13,6 +13,7 @@ lib/evidence.{ml,mli}    evidence records and the mathc exit codes
 lib/policy.{ml,mli}      policy as data: a because, declared relations, composable forbids
 lib/graph.{ml,mli}       the typed graph: content-addressed, incremental, topological order
 lib/extractor.{ml,mli}   the first extractor: dune files to imports facts
+lib/report.{ml,mli}      the report: text, json, sarif over a verdict; mermaid, d2 over the graph
 lib/format/codec.{ml,mli} strict versioned JSON codecs for facts, manifests and certificates
 bin/ostov.ml             the CLI: cert, extract, verify-cert, control
 test/laws.ml             the lattice laws (accepting and rejecting)
@@ -24,6 +25,7 @@ test/evidence_laws.ml    the evidence laws (exit codes, record shape)
 test/policy_laws.ml      the policy laws (composing, blindness, violations)
 test/graph_laws.ml       the graph laws (canonical shape, digest, certificate)
 test/extractor_laws.ml   the extractor laws (manifest consistency, strictness)
+test/report_laws.ml      the report laws (strict rendering, determinism)
 test/format_laws.ml      the codec laws (accepting and rejecting)
 test/repository_lints.ml the repository shape: .mli, closed vocabulary
 test/check_cli.sh        the CLI user scenario
@@ -33,9 +35,10 @@ Purity: `lib/` knows nothing about files or processes; the tests read
 the repository tree, and that is what makes them different from the
 modules.
 
-## The planned modules, in order of appearance
+## The planned modules
 
-- `ostov_report` — text/json/sarif/mermaid/d2.
-
-The rule for a module's appearance: an ADR first, then the interface
-(.mli), then the laws, then the implementation.
+The v0.1 plan is complete: every module of it is implemented and
+law-tested. New modules — more extractors (tree-sitter, SCIP), the
+policy serializer — arrive through their own ADRs, following the
+same rule: an ADR first, then the interface (.mli), then the laws,
+then the implementation.
