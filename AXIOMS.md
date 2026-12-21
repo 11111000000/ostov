@@ -197,6 +197,20 @@ computable rules and the CLI boundaries of Ostov.
   `test/extractor_laws.ml`; their sensitivity is proven by a control
   that makes the extractor emit facts outside its manifest.
 
+## The laws of the report
+
+- Every renderer derives from the verdict or the graph alone and is
+  deterministic: the same input renders the same output.
+- The SARIF level is `pass` exactly for a passing verdict, `error`
+  for `refuted` and `warning` for `unknown`; an unknown is never
+  rendered as a pass.
+- `text`, `json` and `sarif` name the subject and carry the
+  verdict's own words; `mermaid` and `d2` render the graph as one
+  labelled edge per fact.
+- Carrier: `lib/report.ml`; the laws live in `test/report_laws.ml`;
+  their sensitivity is proven by a control that levels an unknown as
+  a pass.
+
 ## Observations
 
 1. Merging reasons is a set: `refuted "a; b"` equals the result of any

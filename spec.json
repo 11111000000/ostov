@@ -316,6 +316,27 @@
       "register": "fact",
       "control": "sed -i 's/let fact_relation = Relation.Imports/let fact_relation = Relation.Calls/' lib/extractor.ml",
       "waiver": null
+    },
+    {
+      "id": "report-laws",
+      "text": "the report renders strictly from the verdict: unknown never renders as a pass, formats are deterministic",
+      "scope": [ "lib/report.ml", "lib/report.mli", "test/report_laws.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/report_laws.exe"
+        }
+      ],
+      "falsifier": "unknown renders as a pass or a format depends on something other than its input",
+      "register": "fact",
+      "control": "sed -i 's/| Verdict.Unknown _ -> \"warning\"/| Verdict.Unknown _ -> \"pass\"/' lib/report.ml",
+      "waiver": null
     }
   ]
 }
