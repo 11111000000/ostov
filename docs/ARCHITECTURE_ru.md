@@ -14,8 +14,8 @@ lib/policy.{ml,mli}      политика-данные: because, объявле�
 lib/graph.{ml,mli}       типизированный граф: адресация по содержимому, инкрементальный, топологический порядок
 lib/extractor.{ml,mli}   первый экстрактор: файлы dune в факты imports
 lib/report.{ml,mli}      отчёт: text, json, sarif над вердиктом; mermaid, d2 над графом
-lib/format/codec.{ml,mli} строгие версио­нированные JSON-кодеки фактов, манифестов и сертификатов
-bin/ostov.ml             CLI: cert, extract, verify-cert, control
+lib/format/codec.{ml,mli} строгие версио­нированные JSON-кодеки фактов, манифестов, сертификатов, evidence и политики
+bin/ostov.ml             CLI: cert, extract, check, certify, verify-cert, control
 test/laws.ml             законы решётки (принимающие и отвергающие)
 test/facts.ml            законы манифестов (принимающие и отвергающие)
 test/cert_laws.ml        законы сертификатов (принимающие и отвергающие)

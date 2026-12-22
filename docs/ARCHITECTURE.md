@@ -14,8 +14,8 @@ lib/policy.{ml,mli}      policy as data: a because, declared relations, composab
 lib/graph.{ml,mli}       the typed graph: content-addressed, incremental, topological order
 lib/extractor.{ml,mli}   the first extractor: dune files to imports facts
 lib/report.{ml,mli}      the report: text, json, sarif over a verdict; mermaid, d2 over the graph
-lib/format/codec.{ml,mli} strict versioned JSON codecs for facts, manifests and certificates
-bin/ostov.ml             the CLI: cert, extract, verify-cert, control
+lib/format/codec.{ml,mli} strict versioned JSON codecs for facts, manifests, certificates, evidence and policy
+bin/ostov.ml             the CLI: cert, extract, check, certify, verify-cert, control
 test/laws.ml             the lattice laws (accepting and rejecting)
 test/facts.ml            the manifest laws (accepting and rejecting)
 test/cert_laws.ml        the certificate laws (accepting and rejecting)

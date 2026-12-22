@@ -21,24 +21,24 @@ let () =
   check "empty text yields no facts" (Extractor.facts "" = Ok []);
   check "a library stanza yields one fact per dependency"
     (Extractor.facts "(library (name ostov) (libraries digestif))"
-     = Ok [ import "ostov" "digestif" ]);
+     = Ok [ import "library:ostov" "digestif" ]);
   check "an executable stanza yields a fact per dependency"
     (Extractor.facts
        "(executable (name ostov) (libraries ostov ostov_format unix))"
      = Ok
          [
-           import "ostov" "ostov";
-           import "ostov" "ostov_format";
-           import "ostov" "unix";
+           import "executable:ostov" "ostov";
+           import "executable:ostov" "ostov_format";
+           import "executable:ostov" "unix";
          ]);
   check "a test stanza yields facts"
     (Extractor.facts "(test (name laws) (libraries ostov))"
-     = Ok [ import "laws" "ostov" ]);
+     = Ok [ import "test:laws" "ostov" ]);
   check "a stanza without libraries yields no facts"
     (Extractor.facts "(library (name solo))" = Ok []);
   check "non-atom dependencies are skipped"
     (Extractor.facts "(library (name x) (libraries (select y from z) plain))"
-     = Ok [ import "x" "plain" ]);
+     = Ok [ import "library:x" "plain" ]);
   check "a stanza without a name is skipped"
     (Extractor.facts "(library (modules foo))" = Ok []);
   check "other stanzas are ignored"
@@ -50,7 +50,7 @@ let () =
         "(library (name a) (libraries c))\n(library (name b) (libraries c))");
   check "comments are ignored"
     (Extractor.facts "; a comment\n(library (name x) (libraries y))"
-     = Ok [ import "x" "y" ]);
+     = Ok [ import "library:x" "y" ]);
   check "an unclosed stanza is an error"
     (match Extractor.facts "(library (name x)" with
      | Error message -> String.length message > 0

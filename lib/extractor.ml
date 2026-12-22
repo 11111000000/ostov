@@ -13,8 +13,6 @@ let manifest =
         "variable and selected dependencies are not resolved";
         "dependencies and names that are not plain atoms are skipped";
         "directories without a dune file are invisible";
-        "a library and an executable with the same name collapse \
- into one node";
       ];
   }
 
@@ -129,7 +127,7 @@ let facts text =
                           (fun dependency ->
                             {
                               Facts.relation = fact_relation;
-                              source = name;
+                              source = kind ^ ":" ^ name;
                               target = dependency;
                             })
                           (dependencies fields))
