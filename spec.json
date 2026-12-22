@@ -186,7 +186,7 @@
     },
     {
       "id": "cli-scenario",
-      "text": "the CLI scenario holds: cert emits a certificate, extract reads the project's own dune, verify-cert re-checks, refuses tampering and emits evidence, control synthesizes and reports full sight as unknown",
+      "text": "the CLI scenario holds: cert emits a certificate, extract reads the project's own dune files, check gates them under a policy, certify issues the verdict certificate, verify-cert re-checks and refuses tampering, control synthesizes and reports full sight as unknown",
       "scope": [
         "bin/ostov.ml", "bin/dune", "test/check_cli.sh",
         "lib/format/codec.ml", "lib/format/codec.mli", "lib/evidence.ml",

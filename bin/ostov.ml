@@ -4,7 +4,9 @@
 
 let usage =
   "usage: ostov cert <facts.json>\n\
-   \  ostov extract <dune-file>\n\
+   \  ostov extract <dune-file>...\n\
+   \  ostov check <policy.json> <dune-file>...\n\
+   \  ostov certify <policy.json> <dune-file>...\n\
    \  ostov verify-cert <certificate.json> <facts.json>\n\
    \  ostov control <manifest.json>"
 
@@ -25,17 +27,76 @@ let read_file path =
           close_in_noerr ic;
           Error ("ostov: " ^ message))
 
+let extract_facts dune_paths =
+  let rec go paths facts =
+    match paths with
+    | [] -> Ok facts
+    | path :: rest -> (
+        match read_file path with
+        | Error message -> Error ("ostov: " ^ message)
+        | Ok text -> (
+            match Ostov.Extractor.facts text with
+            | Error error -> Error error
+            | Ok new_facts -> go rest (facts @ new_facts)))
+  in
+  match go dune_paths [] with
+  | Ok facts -> Ok (List.sort compare facts)
+  | Error error -> Error error
+
+let load_policy policy_path =
+  match read_file policy_path with
+  | Error message -> Error message
+  | Ok policy_text -> (
+      match Ostov_format.Codec.decode_policy policy_text with
+      | Error message -> Error message
+      | Ok rules -> (
+          let validation =
+            List.fold_left
+              (fun acc rule ->
+                match acc with
+                | Error error -> Error error
+                | Ok () -> Ostov.Policy.validate rule)
+              (Ok ()) rules
+          in
+          match validation with
+          | Error error -> Error error
+          | Ok () -> Ok rules))
+
+let gate policy_path dune_paths certify =
+  match load_policy policy_path with
+  | Error message -> fail_usage message
+  | Ok rules -> (
+      match extract_facts dune_paths with
+      | Error message -> fail_usage message
+      | Ok facts ->
+          let graph = Ostov.Graph.of_facts facts in
+          if certify then (
+            let policy_digest = Ostov_format.Codec.policy_digest rules in
+            match Ostov.Graph.certificate ~policy_digest graph with
+            | Error error ->
+                prerr_endline ("ostov: " ^ error);
+                exit 3
+            | Ok certificate ->
+                print_string
+                  (Ostov_format.Codec.encode_verdict_certificate certificate);
+                print_newline ())
+          else
+            let verdict =
+              List.fold_left
+                (fun verdict rule ->
+                  Ostov.Verdict.join verdict
+                    (Ostov.Policy.check Ostov.Extractor.manifest rule facts))
+                Ostov.Verdict.Holds rules
+            in
+            print_string
+              (Ostov.Report.json
+                 ~subject:(String.concat " " dune_paths)
+                 verdict);
+            print_newline ();
+            exit (Ostov.Evidence.exit_code verdict))
+
 let run () =
   match Sys.argv with
-  | [| _; "extract"; dune_path |] -> (
-      match read_file dune_path with
-      | Error message -> fail_usage message
-      | Ok text -> (
-          match Ostov.Extractor.facts text with
-          | Error message -> fail_usage message
-          | Ok facts ->
-              print_string (Ostov_format.Codec.encode_facts facts);
-              print_newline ()))
   | [| _; "cert"; facts_path |] -> (
       match read_file facts_path with
       | Error message -> fail_usage message
@@ -92,7 +153,21 @@ let run () =
       Printf.printf "ostov 0.0.1 — typed relation graph, verdict lattice\n";
       Printf.printf "relations: %s\n"
         (String.concat " " (List.map Ostov.Relation.to_string Ostov.Relation.all))
-  | _ -> fail_usage "unknown command or wrong number of arguments"
+  | argv -> (
+      match Array.to_list argv with
+      | _ :: "extract" :: dune_paths when dune_paths <> [] -> (
+          match extract_facts dune_paths with
+          | Error message -> fail_usage message
+          | Ok facts ->
+              print_string (Ostov_format.Codec.encode_facts facts);
+              print_newline ())
+      | _ :: "check" :: policy_path :: dune_paths when dune_paths <> [] ->
+          gate policy_path dune_paths false
+      | _ :: "certify" :: policy_path :: dune_paths when dune_paths <> [] ->
+          gate policy_path dune_paths true
+      | _ :: ("extract" | "check" | "certify") :: _ ->
+          fail_usage "missing arguments"
+      | _ -> fail_usage "unknown command or wrong number of arguments")
 
 let () =
   try run () with

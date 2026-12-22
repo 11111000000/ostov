@@ -345,3 +345,241 @@ let decode_evidence text =
   match parse text with
   | Error error -> Error error
   | Ok items -> evidence_of_items items
+
+let rec predicate_json = function
+  | Policy.Relation relation ->
+      `Assoc [ ("relation", `String (Relation.to_string relation)) ]
+  | Policy.Source_prefix prefix ->
+      `Assoc [ ("source_prefix", `String prefix) ]
+  | Policy.Target_prefix prefix ->
+      `Assoc [ ("target_prefix", `String prefix) ]
+  | Policy.Any predicates ->
+      `Assoc [ ("any", `List (List.map predicate_json predicates)) ]
+  | Policy.All predicates ->
+      `Assoc [ ("all", `List (List.map predicate_json predicates)) ]
+  | Policy.Not predicate -> `Assoc [ ("not", predicate_json predicate) ]
+
+let rec decode_predicate text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> (
+      match items with
+      | [ ("relation", `String name) ] -> (
+          match relation_of_name name with
+          | Ok relation -> Ok (Policy.Relation relation)
+          | Error _ -> Error ("relation: " ^ name ^ " is not a relation"))
+      | [ ("source_prefix", `String prefix) ] ->
+          Ok (Policy.Source_prefix prefix)
+      | [ ("target_prefix", `String prefix) ] ->
+          Ok (Policy.Target_prefix prefix)
+      | [ ("any", `List members) ] -> (
+          match predicate_list_of_members members with
+          | Error error -> Error error
+          | Ok predicates -> Ok (Policy.Any predicates))
+      | [ ("all", `List members) ] -> (
+          match predicate_list_of_members members with
+          | Error error -> Error error
+          | Ok predicates -> Ok (Policy.All predicates))
+      | [ ("not", predicate_value) ] -> (
+          match predicate_of_value predicate_value with
+          | Error error -> Error error
+          | Ok predicate -> Ok (Policy.Not predicate))
+      | (key, _) :: _ -> Error ("predicate: " ^ key ^ " is not a condition")
+      | [] -> Error "predicate: expected exactly one condition")
+
+and predicate_of_value value = decode_predicate (Yojson.Safe.to_string value)
+
+and predicate_list_of_members members =
+  let result =
+    List.fold_left
+      (fun acc member ->
+        match acc with
+        | Error error -> Error error
+        | Ok predicates -> (
+            match predicate_of_value member with
+            | Error error -> Error error
+            | Ok predicate -> Ok (predicate :: predicates)))
+      (Ok []) members
+  in
+  match result with
+  | Error error -> Error error
+  | Ok predicates -> Ok (List.rev predicates)
+
+let encode_predicate predicate =
+  Yojson.Safe.to_string (predicate_json predicate)
+
+let rule_json rule =
+  `Assoc
+    [
+      ("name", `String rule.Policy.name);
+      ("because", `String rule.Policy.because);
+      ( "relations",
+        `List
+          (List.map
+             (fun relation -> `String (Relation.to_string relation))
+             rule.Policy.relations) );
+      ("forbids", predicate_json rule.Policy.forbids);
+    ]
+
+let encode_rule rule = Yojson.Safe.to_string (rule_json rule)
+
+let rule_of_items items =
+  match check_no_extra [ "name"; "because"; "relations"; "forbids" ] items with
+  | Error error -> Error error
+  | Ok () -> (
+      match string_field "name" items with
+      | Error error -> Error error
+      | Ok name -> (
+          match string_field "because" items with
+          | Error error -> Error error
+          | Ok because -> (
+              match relations_field items with
+              | Error error -> Error error
+              | Ok relations -> (
+                  match List.assoc_opt "forbids" items with
+                  | Some forbids_value -> (
+                      match predicate_of_value forbids_value with
+                      | Error error -> Error error
+                      | Ok forbids ->
+                          Ok { Policy.name; because; relations; forbids })
+                  | None -> Error "forbids: missing"))))
+
+let decode_rule text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> rule_of_items items
+
+let encode_policy rules =
+  Yojson.Safe.to_string
+    (`Assoc
+      [
+        ("schema_version", `Int schema_version);
+        ("rules", `List (List.map rule_json rules));
+      ])
+
+let decode_policy text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> (
+      match check_no_extra [ "schema_version"; "rules" ] items with
+      | Error error -> Error error
+      | Ok () -> (
+          match version_field items with
+          | Error error -> Error error
+          | Ok () -> (
+              match List.assoc_opt "rules" items with
+              | Some (`List members) -> (
+                  let result =
+                    List.fold_left
+                      (fun acc (index, member) ->
+                        match acc with
+                        | Error error -> Error error
+                        | Ok rules -> (
+                            match decode_rule (Yojson.Safe.to_string member) with
+                            | Error error ->
+                                Error
+                                  ("rules[" ^ string_of_int index ^ "]: " ^ error)
+                            | Ok rule -> Ok (rule :: rules)))
+                      (Ok [])
+                      (List.mapi (fun index member -> (index, member)) members)
+                  in
+                  match result with
+                  | Error error -> Error error
+                  | Ok rules -> Ok (List.rev rules))
+              | Some _ -> Error "rules: not an array"
+              | None -> Error "rules: missing")))
+
+let policy_digest rules =
+  let encodings =
+    List.map encode_rule rules
+    |> List.sort String.compare
+    |> String.concat "\n"
+  in
+  Digestif.SHA256.to_hex (Digestif.SHA256.digest_string encodings)
+
+let verdict_certificate_json certificate =
+  `Assoc
+    [
+      ("schema_version", `Int schema_version);
+      ("graph_digest", `String certificate.Graph.graph_digest);
+      ("policy_digest", `String certificate.Graph.policy_digest);
+      ( "order",
+        `List
+          (List.map (fun node -> `String node) certificate.Graph.order) );
+      ("edges", `List (List.map fact_json certificate.Graph.edges));
+    ]
+
+let encode_verdict_certificate certificate =
+  Yojson.Safe.to_string (verdict_certificate_json certificate)
+
+let strings_of_members error_name members =
+  let result =
+    List.fold_left
+      (fun acc member ->
+        match acc with
+        | Error error -> Error error
+        | Ok acc -> (
+            match member with
+            | `String value -> Ok (value :: acc)
+            | _ -> Error (error_name ^ ": not an array of strings")))
+      (Ok []) members
+  in
+  match result with
+  | Error error -> Error error
+  | Ok values -> Ok (List.rev values)
+
+let facts_of_members members =
+  let result =
+    List.fold_left
+      (fun acc (index, member) ->
+        match acc with
+        | Error error -> Error error
+        | Ok facts -> (
+            match decode_fact (Yojson.Safe.to_string member) with
+            | Error error -> Error ("edges[" ^ string_of_int index ^ "]: " ^ error)
+            | Ok fact -> Ok (fact :: facts)))
+      (Ok [])
+      (List.mapi (fun index member -> (index, member)) members)
+  in
+  match result with
+  | Error error -> Error error
+  | Ok facts -> Ok (List.rev facts)
+
+let ( let* ) = Result.bind
+
+let verdict_certificate_of_items items =
+  let* () =
+    match
+      check_no_extra
+        [ "schema_version"; "graph_digest"; "policy_digest"; "order"; "edges" ]
+        items
+    with
+    | Ok () -> Ok ()
+    | Error error -> Error error
+  in
+  let* () = version_field items in
+  let* graph_digest = string_field "graph_digest" items in
+  let* policy_digest = string_field "policy_digest" items in
+  let* order =
+    match List.assoc_opt "order" items with
+    | Some (`List members) -> strings_of_members "order" members
+    | Some _ -> Error "order: not an array"
+    | None -> Error "order: missing"
+  in
+  let* edges =
+    match List.assoc_opt "edges" items with
+    | Some (`List members) -> facts_of_members members
+    | Some _ -> Error "edges: not an array"
+    | None -> Error "edges: missing"
+  in
+  Ok { Graph.graph_digest; policy_digest; order; edges }
+
+let decode_verdict_certificate text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> verdict_certificate_of_items items
+
+let decode_verdict_certificate text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> verdict_certificate_of_items items

@@ -10,7 +10,10 @@ val manifest : Facts.manifest
 
 (** The facts of a dune file: one [imports] fact per plain dependency
     atom of every `library`, `executable` or `test` stanza with a
-    plain name. The output is canonically sorted. Malformed input —
-    an unclosed stanza or a stray parenthesis — is [Error] naming
-    the problem, never an empty success. *)
+    plain name. The source is qualified by the stanza kind —
+    [library:X], [executable:X], [test:X] — so a library and an
+    executable with the same name stay two nodes. The output is
+    canonically sorted. Malformed input — an unclosed stanza or a
+    stray parenthesis — is [Error] naming the problem, never an
+    empty success. *)
 val facts : string -> (Facts.fact list, string) result

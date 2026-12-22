@@ -40,3 +40,29 @@ val decode_verdict : string -> (Verdict.t, string) result
 val encode_evidence : Evidence.t -> string
 
 val decode_evidence : string -> (Evidence.t, string) result
+
+(** The strict wire schema of a policy: [schema_version] (1) and the
+    rules. A predicate is a single-key object; two condition keys and
+    unknown condition names are errors. *)
+val encode_predicate : Policy.predicate -> string
+
+val decode_predicate : string -> (Policy.predicate, string) result
+
+val encode_rule : Policy.rule -> string
+
+val decode_rule : string -> (Policy.rule, string) result
+
+val encode_policy : Policy.rule list -> string
+
+val decode_policy : string -> (Policy.rule list, string) result
+
+(** The SHA-256 digest of the sorted canonical rule encodings:
+    order-independent and duplicate-sensitive. *)
+val policy_digest : Policy.rule list -> string
+
+(** The strict wire schema of the verdict certificate of ADR 0003:
+    [schema_version] (1), [graph_digest], [policy_digest], [order]
+    and [edges]. *)
+val encode_verdict_certificate : Graph.certificate -> string
+
+val decode_verdict_certificate : string -> (Graph.certificate, string) result

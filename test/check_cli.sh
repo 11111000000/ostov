@@ -50,8 +50,33 @@ grep -q '"source":"ostov-control://synthesized"' "$tmp/violation.json"
 # Extract the facts of the project's own dune file: dogfood.
 "$cli" extract lib/dune > "$tmp/extracted.json"
 grep -q '"relation":"imports"' "$tmp/extracted.json"
-grep -q '"source":"ostov"' "$tmp/extracted.json"
+grep -q '"source":"library:ostov"' "$tmp/extracted.json"
 grep -q '"target":"digestif"' "$tmp/extracted.json"
+
+# The gate on the project's own four dune files: a benign policy holds.
+cat > "$tmp/ostov-policy.json" <<'EOF'
+{"schema_version":1,"rules":[{"name":"dependencies are explicit","because":"every dependency must be named in its own dune file","relations":["imports"],"forbids":{"target_prefix":"site-lib/"}}]}
+EOF
+"$cli" check "$tmp/ostov-policy.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/gate-holds.json"
+grep -q '"verdict":"holds"' "$tmp/gate-holds.json"
+grep -q '"subject":"lib/dune lib/format/dune bin/dune test/dune"' "$tmp/gate-holds.json"
+
+# A forbidding policy refutes: exit 1, the report names the verdict.
+cat > "$tmp/forbid-policy.json" <<'EOF'
+{"schema_version":1,"rules":[{"name":"no-yojson","because":"a demo rule that must fire","relations":["imports"],"forbids":{"target_prefix":"yojson"}}]}
+EOF
+if "$cli" check "$tmp/forbid-policy.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/gate-refuted.json" 2> /dev/null; then
+  echo "FAIL: check accepted a forbidden dependency" >&2
+  exit 1
+fi
+grep -q '"verdict":"refuted"' "$tmp/gate-refuted.json"
+
+# Certify the graph of the project's own dune files.
+"$cli" certify "$tmp/ostov-policy.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/verdict-certificate.json"
+grep -q '"graph_digest":"' "$tmp/verdict-certificate.json"
+grep -q '"policy_digest":"' "$tmp/verdict-certificate.json"
+grep -q '"order":\["executable:ostov","library:ostov","library:ostov_format"' "$tmp/verdict-certificate.json"
+grep -q '"edges":\[' "$tmp/verdict-certificate.json"
 
 # A malformed dune file is an invocation error: exit 2.
 printf '%s\n' '(library (name broken' > "$tmp/broken-dune"

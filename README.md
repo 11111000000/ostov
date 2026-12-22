@@ -40,6 +40,8 @@ mathc run             # full gate
 ```sh
 ostov cert facts.json > certificate.json
 ostov extract lib/dune > facts.json
+ostov check policy.json lib/dune lib/format/dune bin/dune test/dune
+ostov certify policy.json lib/dune lib/format/dune bin/dune test/dune
 ostov verify-cert certificate.json facts.json
 ostov control manifest.json
 ```
