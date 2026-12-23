@@ -89,6 +89,33 @@ if [ "$status" -ne 2 ]; then
   exit 1
 fi
 
+# SCIP extraction: a fixture index yields uses and implements facts.
+cat > "$tmp/index.scip.json" <<'EOF'
+{
+  "metadata": {"projectRoot": "file:///tmp", "toolInfo": {"name": "demo-indexer"}},
+  "documents": [
+    {"language": "ocaml", "relativePath": "lib/a.ml",
+     "occurrences": [
+       {"range": [0, 0, 10], "symbol": "ocaml.a.x.", "symbol_roles": 1},
+       {"range": [4, 2, 6], "symbol": "ocaml.b.y."}
+     ]},
+    {"language": "ocaml", "relativePath": "lib/b.ml",
+     "occurrences": [
+       {"range": [0, 0, 10], "symbol": "ocaml.b.y.", "symbol_roles": 1},
+       {"range": [3, 4, 8], "symbol": "ocaml.a.x."}
+     ]}
+  ],
+  "symbol_information": [
+    {"symbol": "ocaml.b.y.", "kind": 5, "relationships": [{"symbol": "ocaml.a.x.", "kinds": [2]}]}
+  ]
+}
+EOF
+"$cli" extract-scip "$tmp/index.scip.json" > "$tmp/scip-facts.json"
+grep -q '"relation":"uses_symbol"' "$tmp/scip-facts.json"
+grep -q '"source":"lib/b.ml"' "$tmp/scip-facts.json"
+grep -q '"relation":"implements_nominal"' "$tmp/scip-facts.json"
+grep -q '"target":"lib/a.ml"' "$tmp/scip-facts.json"
+
 # A complete manifest has nothing to synthesize: unknown, exit 3.
 cat > "$tmp/complete.json" <<'EOF'
 {"schema_version":1,"language":"go","extractor":"scip-go","version":"1.2.3","relations":["imports","uses_symbol","implements_nominal","satisfies_structural","calls"],"blindness":[]}
