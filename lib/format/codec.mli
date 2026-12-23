@@ -44,6 +44,10 @@ val decode_evidence : string -> (Evidence.t, string) result
 (** The strict wire schema of a policy: [schema_version] (1) and the
     rules. A predicate is a single-key object; two condition keys and
     unknown condition names are errors. *)
+(** The name of a relation to the relation — the same names the
+    codecs accept in wire forms. *)
+val relation_of_name : string -> (Relation.t, string) result
+
 val encode_predicate : Policy.predicate -> string
 
 val decode_predicate : string -> (Policy.predicate, string) result

@@ -1,4 +1,9 @@
-type term = { owner : string; reason : string; expires : int option }
+type term = {
+  owner : string;
+  reason : string;
+  recovery : string;
+  expires : int option;
+}
 
 type entry = { violation : Facts.fact; term : term }
 
@@ -17,7 +22,7 @@ let validate_term term =
   | Ok () -> (
       match non_empty "reason" term.reason with
       | Error error -> Error error
-      | Ok () -> Ok ())
+      | Ok () -> non_empty "recovery" term.recovery)
 
 let term_valid now term =
   match term.expires with

@@ -588,6 +588,7 @@ let entry_json entry =
       ("violation", fact_json entry.Ratchet.violation);
       ("owner", `String entry.Ratchet.term.Ratchet.owner);
       ("reason", `String entry.Ratchet.term.Ratchet.reason);
+      ("recovery", `String entry.Ratchet.term.Ratchet.recovery);
     ]
   in
   let fields =
@@ -609,7 +610,9 @@ let fact_of_value value = decode_fact (Yojson.Safe.to_string value)
 
 let entry_of_items items =
   let* () =
-    check_no_extra [ "violation"; "owner"; "reason"; "expires" ] items
+    check_no_extra
+      [ "violation"; "owner"; "reason"; "recovery"; "expires" ]
+      items
   in
   let* violation_value =
     match List.assoc_opt "violation" items with
@@ -623,13 +626,18 @@ let entry_of_items items =
   in
   let* owner = string_field "owner" items in
   let* reason = string_field "reason" items in
+  let* recovery = string_field "recovery" items in
   let* expires =
     match List.assoc_opt "expires" items with
     | Some `Int expires -> Ok (Some expires)
     | Some _ -> Error "expires: not an integer"
     | None -> Ok None
   in
-  Ok { Ratchet.violation; term = { Ratchet.owner = owner; reason; expires } }
+  Ok
+    {
+      Ratchet.violation;
+      term = { Ratchet.owner = owner; reason; recovery; expires };
+    }
 
 let decode_entry text =
   match parse text with

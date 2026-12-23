@@ -16,7 +16,7 @@ lib/extractor.{ml,mli}   первый экстрактор: файлы dune в �
 lib/scip.{ml,mli}        SCIP-экстрактор: символы-факты из SCIP JSON-индексов
 lib/report.{ml,mli}      отчёт: text, json, sarif над вердиктом; mermaid, d2 над графом
 lib/format/codec.{ml,mli} строгие версио­нированные JSON-кодеки фактов, манифестов, сертификатов, evidence, политики и базлайнов
-bin/ostov.ml             CLI: cert, extract, extract-scip, check, certify, verify-gate, verify-cert, control
+bin/ostov.ml             CLI: cert, extract, extract-scip, check, certify, waive, verify-gate, verify-cert, control
 test/laws.ml             законы решётки (принимающие и отвергающие)
 test/facts.ml            законы манифестов (принимающие и отвергающие)
 test/cert_laws.ml        законы сертификатов (принимающие и отвергающие)

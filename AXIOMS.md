@@ -114,8 +114,9 @@ computable rules and the CLI boundaries of Ostov.
 
 ## The laws of the ratchet
 
-- A baseline entry is a violating fact and a term: a non-empty owner,
-  a non-empty reason and an optional expiry on the caller's clock.
+- A baseline entry is a violating fact and a term: a non-empty
+  owner, a non-empty reason, a non-empty recovery and an optional
+  expiry on the caller's clock.
 - `check ~now baseline violations` joins one verdict per violation: a
   baseline violation with a valid term is `exempt` and names the owner
   and the reason; a new violation and an expired term are `refuted`
@@ -234,9 +235,15 @@ computable rules and the CLI boundaries of Ostov.
   `exempt` and names the owner; a new violation and an expired term
   refute; without `--baseline` the baseline is empty.
 - The baseline wire schema is `{"schema_version": 1, "entries":
-  [...]}`; an entry carries `violation`, `owner`, `reason` and an
-  optional `expires` (a day number); decoding is strict, and the
-  emptiness of `owner` and `reason` is left to `Ratchet.validate`.
+  [...]}`; an entry carries `violation`, `owner`, `reason`,
+  `recovery` and an optional `expires` (a day number); decoding is
+  strict, and the emptiness of `owner`, `reason` and `recovery` is
+  left to `Ratchet.validate`.
+- `waive <baseline.json> --relation R --source S --target T --by
+  WHO --reason WHY --valid-for DAYS --recovery ACTION` appends a
+  decision to the baseline — the term expires at `now + valid_for`;
+  a duplicate waiver and a non-positive `valid-for` are invocation
+  errors.
 - A passing run shrinks the baseline in place, dropping entries
   whose violations were fixed; a refuted run never writes.
 - `verify-gate` re-checks a verdict certificate in one linear pass:

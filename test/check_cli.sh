@@ -83,7 +83,7 @@ cat > "$tmp/ratchet-policy.json" <<'EOF'
 {"schema_version":1,"rules":[{"name":"no-yojson","because":"a demo rule over a real dependency","relations":["imports"],"forbids":{"target_prefix":"yojson"}}]}
 EOF
 cat > "$tmp/baseline.json" <<'EOF'
-{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt"}]}
+{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"switch the evidence codec to a binary format"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"}]}
 EOF
 "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline.json" > "$tmp/gate-exempt.json"
 grep -q '"verdict":"exempt"' "$tmp/gate-exempt.json"
@@ -95,7 +95,7 @@ fi
 
 # The baseline shrinks: a fixed entry disappears, the run stays exempt.
 cat > "$tmp/baseline-stale.json" <<'EOF'
-{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"no-such"},"owner":"az","reason":"already fixed"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt"}]}
+{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"no-such"},"owner":"az","reason":"already fixed","recovery":"nothing to recover"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"switch the evidence codec to a binary format"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"}]}
 EOF
 "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline-stale.json" > "$tmp/gate-shrunk.json"
 grep -q '"verdict":"exempt"' "$tmp/gate-shrunk.json"
@@ -107,7 +107,7 @@ grep -q '"source":"library:ostov_format"' "$tmp/baseline-stale.json"
 
 # An expired term returns the debt: refuted, exit 1; --now makes it reproducible.
 cat > "$tmp/baseline-expired.json" <<'EOF'
-{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt","expires":100},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt"}]}
+{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"switch the evidence codec to a binary format","expires":100},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"}]}
 EOF
 if "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline-expired.json" --now 200 > "$tmp/gate-expired.json" 2> /dev/null; then
   echo "FAIL: an expired term passed the gate" >&2
@@ -116,6 +116,36 @@ fi
 grep -q '"verdict":"refuted"' "$tmp/gate-expired.json"
 "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline-expired.json" --now 100 > "$tmp/gate-valid.json"
 grep -q '"verdict":"exempt"' "$tmp/gate-valid.json"
+
+# waive: decisions land in the baseline; the gate passes on them alone.
+echo '{"schema_version":1,"entries":[]}' > "$tmp/waive-baseline.json"
+"$cli" waive "$tmp/waive-baseline.json" --relation imports --source library:ostov --target yojson --by az --reason "report laws parse json" --valid-for 100 --recovery "switch the report laws to a json-free codec"
+"$cli" waive "$tmp/waive-baseline.json" --relation imports --source library:ostov_format --target yojson --by az --reason "the evidence codec needs json" --valid-for 100 --recovery "move the codec to a binary format"
+"$cli" waive "$tmp/waive-baseline.json" --relation imports --source test:report_laws --target yojson --by az --reason "its laws parse reports" --valid-for 100 --recovery "render json without yojson"
+grep -q '"recovery":"switch the report laws to a json-free codec"' "$tmp/waive-baseline.json"
+"$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/waive-baseline.json" > "$tmp/gate-waived.json"
+grep -q '"verdict":"exempt"' "$tmp/gate-waived.json"
+grep -q 'report laws parse json' "$tmp/gate-waived.json"
+
+# A duplicate waiver is an invocation error: exit 2.
+set +e
+"$cli" waive "$tmp/waive-baseline.json" --relation imports --source library:ostov --target yojson --by az --reason "again" --valid-for 100 --recovery "again" > /dev/null 2>&1
+status=$?
+set -e
+if [ "$status" -ne 2 ]; then
+  echo "FAIL: duplicate waiver exited $status, expected 2" >&2
+  exit 1
+fi
+
+# A non-positive valid-for is an invocation error: exit 2.
+set +e
+"$cli" waive "$tmp/waive-baseline.json" --relation imports --source library:ostov --target yojson --by az --reason "again" --valid-for 0 --recovery "again" > /dev/null 2>&1
+status=$?
+set -e
+if [ "$status" -ne 2 ]; then
+  echo "FAIL: a zero valid-for exited $status, expected 2" >&2
+  exit 1
+fi
 
 # verify-gate re-checks the certificate over the same files: holds.
 "$cli" verify-gate "$tmp/verdict-certificate.json" "$tmp/ostov-policy.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/verify-holds.json"

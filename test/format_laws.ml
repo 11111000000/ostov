@@ -275,7 +275,13 @@ let () =
     {
       Ratchet.violation =
         { Facts.relation = Relation.Imports; source = "a"; target = "b" };
-      term = { Ratchet.owner = "az"; reason = "legacy"; expires };
+      term =
+        {
+          Ratchet.owner = "az";
+          reason = "legacy";
+          recovery = "rewrite the module";
+          expires;
+        };
     }
   in
   check "a baseline round-trips with and without expiry"
@@ -305,12 +311,17 @@ let () =
   check "an expires of a wrong type is rejected"
     (is_named
        (Codec.decode_baseline
-          "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"},\"owner\":\"az\",\"reason\":\"r\",\"expires\":\"soon\"}]}")
+          "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"},\"owner\":\"az\",\"reason\":\"r\",\"recovery\":\"rewrite\",\"expires\":\"soon\"}]}")
        "entries[0]: expires: not an integer");
+  check "an entry without recovery is rejected"
+    (is_named
+       (Codec.decode_baseline
+          "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"},\"owner\":\"az\",\"reason\":\"r\"}]}")
+       "entries[0]: recovery: missing");
   check "the emptiness of owner is left to the ratchet"
     (match
        Codec.decode_baseline
-         "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"},\"owner\":\"\",\"reason\":\"r\"}]}"
+         "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"},\"owner\":\"\",\"reason\":\"r\",\"recovery\":\"rewrite\"}]}"
     with
      | Ok entries -> Ostov.Ratchet.validate entries = Error "a term is invalid"
      | Error _ -> false);
