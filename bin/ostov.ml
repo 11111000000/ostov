@@ -66,7 +66,21 @@ let load_policy policy_path =
 
 let known_formats = ["text"; "json"; "sarif"; "mermaid"; "d2"]
 
-let gate policy_path dune_paths certify format =
+let load_baseline baseline_path =
+  match baseline_path with
+  | None -> Ok []
+  | Some path -> (
+      match read_file path with
+      | Error message -> Error ("ostov: " ^ message)
+      | Ok text -> (
+          match Ostov_format.Codec.decode_baseline text with
+          | Error message -> Error message
+          | Ok entries -> (
+              match Ostov.Ratchet.validate entries with
+              | Error error -> Error error
+              | Ok () -> Ok entries)))
+
+let gate policy_path dune_paths certify format baseline now_opt =
   (match format with
    | Some value when List.mem value known_formats -> ()
    | Some other -> fail_usage ("unknown format: " ^ other)
@@ -78,6 +92,20 @@ let gate policy_path dune_paths certify format =
       | Error message -> fail_usage message
       | Ok facts ->
           let graph = Ostov.Graph.of_facts facts in
+          let invalid =
+            List.find_opt
+              (fun rule -> Result.is_error (Ostov.Policy.validate rule))
+              rules
+          in
+          (match invalid with
+           | Some _ ->
+               List.iter
+                 (fun rule ->
+                   match Ostov.Policy.validate rule with
+                   | Error error -> fail_usage error
+                   | Ok () -> ())
+                 rules
+           | None -> ());
           if certify then (
             let policy_digest = Ostov_format.Codec.policy_digest rules in
             match Ostov.Graph.certificate ~policy_digest graph with
@@ -89,23 +117,49 @@ let gate policy_path dune_paths certify format =
                   (Ostov_format.Codec.encode_verdict_certificate certificate);
                 print_newline ())
           else
-            let verdict =
+            let now =
+              match now_opt with
+              | Some days -> days
+              | None -> int_of_float (Unix.time () /. 86400.)
+            in
+            let blind =
               List.fold_left
                 (fun verdict rule ->
                   Ostov.Verdict.join verdict
-                    (Ostov.Policy.check Ostov.Extractor.manifest rule facts))
+                    (Ostov.Policy.blindness Ostov.Extractor.manifest rule))
                 Ostov.Verdict.Holds rules
             in
-            let subject = String.concat " " dune_paths in
-            print_string
-              (match format with
-               | Some "text" -> Ostov.Report.text ~subject verdict
-               | Some "sarif" -> Ostov.Report.sarif ~subject verdict
-               | Some "mermaid" -> Ostov.Report.mermaid graph
-               | Some "d2" -> Ostov.Report.d2 graph
-               | _ -> Ostov.Report.json ~subject verdict);
-            print_newline ();
-            exit (Ostov.Evidence.exit_code verdict))
+            let violations =
+              List.concat_map
+                (fun rule -> Ostov.Policy.violating_facts rule facts)
+                rules
+            in
+            match load_baseline baseline with
+            | Error message -> fail_usage message
+            | Ok entries ->
+                let verdict =
+                  Ostov.Verdict.join blind
+                    (Ostov.Ratchet.check ~now entries violations)
+                in
+                let subject = String.concat " " dune_paths in
+                print_string
+                  (match format with
+                   | Some "text" -> Ostov.Report.text ~subject verdict
+                   | Some "sarif" -> Ostov.Report.sarif ~subject verdict
+                   | Some "mermaid" -> Ostov.Report.mermaid graph
+                   | Some "d2" -> Ostov.Report.d2 graph
+                   | _ -> Ostov.Report.json ~subject verdict);
+                print_newline ();
+                (match (baseline, Ostov.Verdict.passes verdict) with
+                 | Some path, true ->
+                     let oc = open_out path in
+                     output_string oc
+                       (Ostov_format.Codec.encode_baseline
+                          (Ostov.Ratchet.shrink entries violations));
+                     output_char oc '\n';
+                     close_out oc
+                 | _ -> ());
+                exit (Ostov.Evidence.exit_code verdict))
 
 let verify_gate certificate_path policy_path dune_paths =
   match read_file certificate_path with
@@ -135,15 +189,25 @@ let verify_gate certificate_path policy_path dune_paths =
                   print_newline ();
                   exit (Ostov.Evidence.exit_code verdict))))
 
-let split_format arguments =
-  let rec go remaining files format =
+let split_options arguments =
+  let rec go remaining files format baseline now =
     match remaining with
-    | [] -> Ok (List.rev files, format)
-    | "--format" :: value :: rest -> go rest files (Some value)
+    | [] -> Ok (List.rev files, format, baseline, now)
+    | "--format" :: value :: rest -> go rest files (Some value) baseline now
     | "--format" :: _ -> Error "--format needs a value"
-    | path :: rest -> go rest (path :: files) format
+    | "--baseline" :: file :: rest -> (
+        match baseline with
+        | Some _ -> Error "--baseline given twice"
+        | None -> go rest files format (Some file) now)
+    | "--baseline" :: _ -> Error "--baseline needs a file"
+    | "--now" :: value :: rest -> (
+        match int_of_string_opt value with
+        | Some days -> go rest files format baseline (Some days)
+        | None -> Error "--now needs an integer")
+    | "--now" :: _ -> Error "--now needs an integer"
+    | path :: rest -> go rest (path :: files) format baseline now
   in
-  go arguments [] None
+  go arguments [] None None None
 
 let run () =
   match Sys.argv with
@@ -221,14 +285,14 @@ let run () =
               print_string (Ostov_format.Codec.encode_facts facts);
               print_newline ())
       | _ :: "check" :: policy_path :: arguments when arguments <> [] -> (
-          match split_format arguments with
+          match split_options arguments with
           | Error message -> fail_usage message
-          | Ok (dune_paths, format) -> (
+          | Ok (dune_paths, format, baseline, now) -> (
               match dune_paths with
               | [] -> fail_usage "check needs at least one dune file"
-              | _ -> gate policy_path dune_paths false format))
+              | _ -> gate policy_path dune_paths false format baseline now))
       | _ :: "certify" :: policy_path :: dune_paths when dune_paths <> [] ->
-          gate policy_path dune_paths true None
+          gate policy_path dune_paths true None None None
       | _ :: "verify-gate" :: certificate_path :: policy_path :: dune_paths
         when dune_paths <> [] ->
           verify_gate certificate_path policy_path dune_paths

@@ -84,27 +84,29 @@ let violation_name rule fact =
   "rule " ^ rule.name ^ ": " ^ fact.Facts.source ^ " -> "
   ^ fact.Facts.target ^ " " ^ Relation.to_string fact.Facts.relation
 
+let blindness manifest rule =
+  match
+    List.find_opt
+      (fun relation -> not (Facts.supports manifest relation))
+      rule.relations
+  with
+  | Some relation ->
+      Verdict.Unknown
+        ("rule " ^ rule.name ^ " cannot see " ^ Relation.to_string relation)
+  | None -> Verdict.Holds
+
+let violating_facts rule facts =
+  List.filter
+    (fun fact ->
+      List.mem fact.Facts.relation rule.relations && matches rule.forbids fact)
+    facts
+
 let check manifest rule facts =
-  let blind =
-    match
-      List.find_opt
-        (fun relation -> not (Facts.supports manifest relation))
-        rule.relations
-    with
-    | Some relation ->
-        Verdict.Unknown
-          ("rule " ^ rule.name ^ " cannot see " ^ Relation.to_string relation)
-    | None -> Verdict.Holds
-  in
-  let in_scope fact =
-    List.mem fact.Facts.relation rule.relations && matches rule.forbids fact
-  in
   let refuted =
     List.fold_left
       (fun verdict fact ->
-        if in_scope fact then
-          Verdict.join verdict (Verdict.Refuted (violation_name rule fact))
-        else verdict)
-      Verdict.Holds facts
+        Verdict.join verdict (Verdict.Refuted (violation_name rule fact)))
+      Verdict.Holds
+      (violating_facts rule facts)
   in
-  Verdict.join blind refuted
+  Verdict.join (blindness manifest rule) refuted

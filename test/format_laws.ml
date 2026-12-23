@@ -271,6 +271,49 @@ let () =
        (Codec.decode_verdict_certificate
           "{\"schema_version\":1,\"graph_digest\":\"g\",\"policy_digest\":\"p\",\"order\":[],\"edges\":[{\"schema_version\":1}]}")
        "edges[0]: relation: missing");
+  let ratchet_entry expires =
+    {
+      Ratchet.violation =
+        { Facts.relation = Relation.Imports; source = "a"; target = "b" };
+      term = { Ratchet.owner = "az"; reason = "legacy"; expires };
+    }
+  in
+  check "a baseline round-trips with and without expiry"
+    (Codec.decode_baseline
+       (Codec.encode_baseline [ ratchet_entry (Some 100); ratchet_entry None ])
+     = Ok [ ratchet_entry (Some 100); ratchet_entry None ]);
+  check "the baseline encoding is deterministic"
+    (Codec.encode_baseline [ ratchet_entry None ]
+     = Codec.encode_baseline [ ratchet_entry None ]);
+  check "an unknown baseline field is rejected"
+    (is_named
+       (Codec.decode_baseline "{\"schema_version\":1,\"entries\":[],\"extra\":1}")
+       "extra: unknown field");
+  check "a wrong baseline version is rejected"
+    (is_named
+       (Codec.decode_baseline "{\"schema_version\":2,\"entries\":[]}")
+       "schema_version: 2 is not 1");
+  check "a wrong-typed baseline entry is rejected by its index"
+    (match Codec.decode_baseline "{\"schema_version\":1,\"entries\":[5]}" with
+     | Error message -> message = "entries[0]: json: not an object"
+     | Ok _ -> false);
+  check "a wrong-shaped violation is rejected by its index"
+    (is_named
+       (Codec.decode_baseline
+          "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1},\"owner\":\"az\",\"reason\":\"r\"}]}")
+       "entries[0]: violation: relation: missing");
+  check "an expires of a wrong type is rejected"
+    (is_named
+       (Codec.decode_baseline
+          "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"},\"owner\":\"az\",\"reason\":\"r\",\"expires\":\"soon\"}]}")
+       "entries[0]: expires: not an integer");
+  check "the emptiness of owner is left to the ratchet"
+    (match
+       Codec.decode_baseline
+         "{\"schema_version\":1,\"entries\":[{\"violation\":{\"schema_version\":1,\"relation\":\"imports\",\"source\":\"a\",\"target\":\"b\"},\"owner\":\"\",\"reason\":\"r\"}]}"
+    with
+     | Ok entries -> Ostov.Ratchet.validate entries = Error "a term is invalid"
+     | Error _ -> false);
   if !failures = 0 then print_endline "format-laws: PASS"
   else begin
     Printf.printf "format-laws: %d failure(s)\n%!" !failures;
