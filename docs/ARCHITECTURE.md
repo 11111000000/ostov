@@ -28,6 +28,7 @@ test/policy_laws.ml      the policy laws (composing, blindness, violations)
 test/graph_laws.ml       the graph laws (canonical shape, digest, certificate)
 test/extractor_laws.ml   the extractor laws (manifest consistency, strictness)
 test/scip_laws.ml        the SCIP extractor laws (resolution, strictness)
+test/fixtures/scip-demo.json  real scip-typescript output: the end-to-end fixture
 test/report_laws.ml      the report laws (strict rendering, determinism)
 test/format_laws.ml      the codec laws (accepting and rejecting)
 test/repository_lints.ml the repository shape: .mli, closed vocabulary

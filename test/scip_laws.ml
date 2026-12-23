@@ -140,6 +140,47 @@ let () =
     (match Scip.of_json "{" with
      | Error _ -> true
      | Ok _ -> false);
+  (* The real output of a real indexer: scip-typescript 0.6.2 over a
+     two-file demo project, converted with scip print --json. The
+     fixture lives in the repository so the law reads the true shape
+     of another tool's data, not our imagination of it. *)
+  let root =
+    let rec up dir =
+      if Sys.file_exists (Filename.concat dir "dune-project") then dir
+      else
+        let parent = Filename.dirname dir in
+        if parent = dir then
+          failwith "dune-project not found above the executable"
+        else up parent
+    in
+    up (Filename.dirname (Filename.dirname Sys.executable_name))
+  in
+  let real_index_path = Filename.concat root "test/fixtures/scip-demo.json" in
+  let read_real_index () =
+    let ic = open_in_bin real_index_path in
+    let text = really_input_string ic (in_channel_length ic) in
+    close_in ic;
+    text
+  in
+  check "the real scip-typescript index parses"
+    (match Scip.of_json (read_real_index ()) with
+     | Ok _ -> true
+     | Error _ -> false);
+  check "the real index yields cross-file uses facts"
+    (match Scip.of_json (read_real_index ()) with
+     | Ok index ->
+         List.exists
+           (fun f ->
+             f.Facts.relation = Relation.Uses_symbol
+             && f.Facts.source = "src/api.ts"
+             && f.Facts.target = "src/user.ts")
+           (Scip.facts index)
+     | Error _ -> false);
+  check "every real fact is accepted by the manifest"
+    (match Scip.of_json (read_real_index ()) with
+     | Ok index ->
+         List.for_all (Facts.accepts Scip.manifest) (Scip.facts index)
+     | Error _ -> false);
   if !failures = 0 then print_endline "scip-laws: PASS"
   else begin
     Printf.printf "scip-laws: %d failure(s)\n%!" !failures;

@@ -28,6 +28,7 @@ test/policy_laws.ml      законы политики (композиция, с
 test/graph_laws.ml       законы графа (каноническая форма, дайджест, сертификат)
 test/extractor_laws.ml   законы экстрактора (согласованность манифеста, строгость)
 test/scip_laws.ml        законы SCIP-экстрактора (резолюция, строгость)
+test/fixtures/scip-demo.json  настоящий вывод scip-typescript: end-to-end fixture
 test/report_laws.ml      законы отчёта (строгий рендеринг, детерминизм)
 test/format_laws.ml      законы кодеков (принимающие и отвергающие)
 test/repository_lints.ml форма репозитория: .mli, замкнутый словарь

@@ -219,6 +219,15 @@ grep -q '"source":"lib/b.ml"' "$tmp/scip-facts.json"
 grep -q '"relation":"implements_nominal"' "$tmp/scip-facts.json"
 grep -q '"target":"lib/a.ml"' "$tmp/scip-facts.json"
 
+# SCIP end-to-end: the real scip-typescript output of a demo project
+# (committed at test/fixtures/scip-demo.json) gates like any other facts.
+"$cli" extract-scip test/fixtures/scip-demo.json > "$tmp/scip-real.json"
+grep -q '"relation":"uses_symbol"' "$tmp/scip-real.json"
+grep -q '"source":"src/api.ts"' "$tmp/scip-real.json"
+grep -q '"target":"src/user.ts"' "$tmp/scip-real.json"
+"$cli" check "$tmp/ratchet-policy.json" test/fixtures/scip-demo.json --baseline "$tmp/waive-baseline.json" > "$tmp/scip-gate.json"
+grep -q '"verdict":"holds"' "$tmp/scip-gate.json"
+
 # A complete manifest has nothing to synthesize: unknown, exit 3.
 cat > "$tmp/complete.json" <<'EOF'
 {"schema_version":1,"language":"go","extractor":"scip-go","version":"1.2.3","relations":["imports","uses_symbol","implements_nominal","satisfies_structural","calls"],"blindness":[]}

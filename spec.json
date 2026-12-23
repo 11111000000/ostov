@@ -186,7 +186,7 @@
     },
     {
       "id": "cli-scenario",
-      "text": "the CLI scenario holds: cert emits a certificate, extract and extract-scip read real and fixture indexes, check gates under a policy with formats, the ratchet exempts known debts via --baseline and shrinks them, waive records decisions into the baseline, every report carries provenance (tool, extractor, revision), certify issues the verdict certificate, verify-gate re-checks it and refutes a tampered file, verify-cert refuses tampering, control synthesizes",
+      "text": "the CLI scenario holds: cert emits a certificate, extract and extract-scip read real and fixture indexes — including the real scip-typescript output end-to-end — check gates them under a policy with formats, the ratchet exempts known debts via --baseline and shrinks them, waive records decisions into the baseline, every report carries provenance, certify issues the verdict certificate, verify-gate re-checks it and refutes a tampered file, verify-cert refuses tampering, control synthesizes",
       "scope": [
         "bin/ostov.ml", "bin/dune", "test/check_cli.sh",
         "lib/format/codec.ml", "lib/format/codec.mli", "lib/evidence.ml",
