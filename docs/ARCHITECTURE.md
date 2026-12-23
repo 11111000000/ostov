@@ -14,6 +14,7 @@ lib/policy.{ml,mli}      policy as data: a because, declared relations, composab
 lib/graph.{ml,mli}       the typed graph: content-addressed, incremental, topological order
 lib/extractor.{ml,mli}   the first extractor: dune files to imports facts
 lib/scip.{ml,mli}        the SCIP extractor: symbol facts from SCIP JSON indexes
+lib/provenance.{ml,mli}  the provenance of a run: tool, extractor, revision
 lib/report.{ml,mli}      the report: text, json, sarif over a verdict; mermaid, d2 over the graph
 lib/format/codec.{ml,mli} strict versioned JSON codecs for facts, manifests, certificates, evidence, policy and baselines
 bin/ostov.ml             the CLI: cert, extract, extract-scip, check, certify, waive, verify-gate, verify-cert, control

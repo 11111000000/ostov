@@ -66,6 +66,24 @@ let load_policy policy_path =
           | Error error -> Error error
           | Ok () -> Ok rules))
 
+let git_sha () =
+  match Unix.open_process_in "git rev-parse HEAD" with
+  | exception _ -> None
+  | ic -> (
+      let line = try input_line ic with End_of_file -> "" in
+      let status = Unix.close_process_in ic in
+      match status with
+      | Unix.WEXITED 0 when line <> "" -> Some line
+      | _ -> None)
+
+let provenance () =
+  let manifest = Ostov.Extractor.manifest in
+  Ostov.Provenance.make
+    ~tool:"ostov 0.0.1"
+    ~extractor_name:manifest.Ostov.Facts.extractor
+    ~extractor_version:manifest.Ostov.Facts.version
+    ~git_sha:(git_sha ())
+
 let known_formats = ["text"; "json"; "sarif"; "mermaid"; "d2"]
 
 let load_baseline baseline_path =
@@ -150,7 +168,12 @@ let gate policy_path dune_paths certify format baseline now_opt =
                    | Some "sarif" -> Ostov.Report.sarif ~subject verdict
                    | Some "mermaid" -> Ostov.Report.mermaid graph
                    | Some "d2" -> Ostov.Report.d2 graph
-                   | _ -> Ostov.Report.json ~subject verdict);
+                   | _ ->
+                       Ostov.Report.json_with
+                         ~subject
+                         ~provenance:(provenance ())
+                         ~facts:(Ostov.Cert.of_facts facts)
+                         verdict);
                 print_newline ();
                 (match (baseline, Ostov.Verdict.passes verdict) with
                  | Some path, true ->
@@ -263,8 +286,11 @@ let verify_gate certificate_path policy_path dune_paths =
                         "the certificate does not match the current facts and policy"
                   in
                   print_string
-                    (Ostov.Report.json
-                       ~subject:certificate.Ostov.Graph.graph_digest verdict);
+                    (Ostov.Report.json_with
+                       ~subject:certificate.Ostov.Graph.graph_digest
+                       ~provenance:(provenance ())
+                       ~facts:(Ostov.Cert.of_facts facts)
+                       verdict);
                   print_newline ();
                   exit (Ostov.Evidence.exit_code verdict))))
 

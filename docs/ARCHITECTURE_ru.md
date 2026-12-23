@@ -14,6 +14,7 @@ lib/policy.{ml,mli}      политика-данные: because, объявле�
 lib/graph.{ml,mli}       типизированный граф: адресация по содержимому, инкрементальный, топологический порядок
 lib/extractor.{ml,mli}   первый экстрактор: файлы dune в факты imports
 lib/scip.{ml,mli}        SCIP-экстрактор: символы-факты из SCIP JSON-индексов
+lib/provenance.{ml,mli}  провенанс прогона: инструмент, экстрактор, ревизия
 lib/report.{ml,mli}      отчёт: text, json, sarif над вердиктом; mermaid, d2 над графом
 lib/format/codec.{ml,mli} строгие версио­нированные JSON-кодеки фактов, манифестов, сертификатов, evidence, политики и базлайнов
 bin/ostov.ml             CLI: cert, extract, extract-scip, check, certify, waive, verify-gate, verify-cert, control

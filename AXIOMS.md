@@ -213,6 +213,19 @@ computable rules and the CLI boundaries of Ostov.
   their sensitivity is proven by a control that levels an unknown as
   a pass.
 
+## The laws of provenance
+
+- A run names its provenance: the tool and its version, the
+  extractor and its version, and the revision of the checked
+  repository when one exists.
+- The provenance is deterministic: the same run renders the same
+  provenance; `git_sha` is omitted when there is no revision.
+- The check and verify-gate reports carry the provenance and the
+  subject digest — a green names what was checked, by what and at
+  which revision, in one document.
+- Carrier: `lib/provenance.ml`; the laws live in
+  `test/report_laws.ml`.
+
 ## The laws of the gate
 
 - The policy is data: a policy file is `{"schema_version": 1,
