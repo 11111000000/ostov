@@ -581,3 +581,89 @@ let decode_verdict_certificate text =
   match parse text with
   | Error error -> Error error
   | Ok items -> verdict_certificate_of_items items
+
+let entry_json entry =
+  let fields =
+    [
+      ("violation", fact_json entry.Ratchet.violation);
+      ("owner", `String entry.Ratchet.term.Ratchet.owner);
+      ("reason", `String entry.Ratchet.term.Ratchet.reason);
+    ]
+  in
+  let fields =
+    match entry.Ratchet.term.Ratchet.expires with
+    | Some expires -> fields @ [ ("expires", `Int expires) ]
+    | None -> fields
+  in
+  `Assoc fields
+
+let encode_baseline entries =
+  Yojson.Safe.to_string
+    (`Assoc
+      [
+        ("schema_version", `Int schema_version);
+        ("entries", `List (List.map entry_json entries));
+      ])
+
+let fact_of_value value = decode_fact (Yojson.Safe.to_string value)
+
+let entry_of_items items =
+  let* () =
+    check_no_extra [ "violation"; "owner"; "reason"; "expires" ] items
+  in
+  let* violation_value =
+    match List.assoc_opt "violation" items with
+    | Some value -> Ok value
+    | None -> Error "violation: missing"
+  in
+  let* violation =
+    match fact_of_value violation_value with
+    | Error error -> Error ("violation: " ^ error)
+    | Ok violation -> Ok violation
+  in
+  let* owner = string_field "owner" items in
+  let* reason = string_field "reason" items in
+  let* expires =
+    match List.assoc_opt "expires" items with
+    | Some `Int expires -> Ok (Some expires)
+    | Some _ -> Error "expires: not an integer"
+    | None -> Ok None
+  in
+  Ok { Ratchet.violation; term = { Ratchet.owner = owner; reason; expires } }
+
+let decode_entry text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> entry_of_items items
+
+let entries_of_members members =
+  let result =
+    List.fold_left
+      (fun acc (index, member) ->
+        match acc with
+        | Error error -> Error error
+        | Ok entries -> (
+            match decode_entry (Yojson.Safe.to_string member) with
+            | Error error -> Error ("entries[" ^ string_of_int index ^ "]: " ^ error)
+            | Ok entry -> Ok (entry :: entries)))
+      (Ok [])
+      (List.mapi (fun index member -> (index, member)) members)
+  in
+  match result with
+  | Error error -> Error error
+  | Ok entries -> Ok (List.rev entries)
+
+let decode_baseline text =
+  match parse text with
+  | Error error -> Error error
+  | Ok items -> (
+      match check_no_extra [ "schema_version"; "entries" ] items with
+      | Error error -> Error error
+      | Ok () -> (
+          match version_field items with
+          | Error error -> Error error
+          | Ok () -> (
+              match List.assoc_opt "entries" items with
+              | Some (`List members) -> entries_of_members members
+              | Some _ -> Error "entries: not an array"
+              | None -> Error "entries: missing")))

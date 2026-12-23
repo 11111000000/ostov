@@ -44,6 +44,16 @@ val validate : rule -> (unit, string) result
 (** Whether one fact matches the condition. *)
 val matches : predicate -> Facts.fact -> bool
 
+(** The facts inside the rule's relations that match its condition —
+    blind or not: the blindness of a rule changes the verdict, not
+    the list of violations. *)
+val violating_facts : rule -> Facts.fact list -> Facts.fact list
+
+(** [Unknown] when the rule reads a relation the manifest does not
+    list — the rule cannot see its subject; [Holds] otherwise. Over
+    several rules the blindness joins like every other verdict. *)
+val blindness : Facts.manifest -> rule -> Verdict.t
+
 (** The verdict of a rule over a fact list. A rule that reads a
     relation the manifest does not list is [Unknown]; a violation is
     [Refuted] and names the rule and the fact; the join is

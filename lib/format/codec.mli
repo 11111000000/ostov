@@ -66,3 +66,12 @@ val policy_digest : Policy.rule list -> string
 val encode_verdict_certificate : Graph.certificate -> string
 
 val decode_verdict_certificate : string -> (Graph.certificate, string) result
+
+(** The strict wire schema of the ratchet baseline: [schema_version]
+    (1) and the entries — each carrying [violation] (a fact object),
+    [owner], [reason] and an optional [expires] (a day number);
+    protojson-style, [expires] is omitted when there is none. The
+    emptiness of [owner] and [reason] is left to [Ratchet.validate]. *)
+val encode_baseline : Ratchet.t -> string
+
+val decode_baseline : string -> (Ratchet.t, string) result

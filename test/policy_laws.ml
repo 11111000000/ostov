@@ -139,6 +139,10 @@ let () =
   check "a rule is a negative-control-compatible checker"
     (Control.prove (Policy.check manifest rule) [ good ] violation
      = Control.Proven);
+  check "violating facts are the matching ones inside the relations"
+    (Policy.violating_facts rule [ good; violation; outside ] = [ violation ]);
+  check "blindness does not change the violating facts"
+    (Policy.violating_facts blind [ violation ] = [ violation ]);
   if !failures = 0 then print_endline "policy-laws: PASS"
   else begin
     Printf.printf "policy-laws: %d failure(s)\n%!" !failures;

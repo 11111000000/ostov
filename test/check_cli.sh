@@ -78,6 +78,45 @@ grep -q '"policy_digest":"' "$tmp/verdict-certificate.json"
 grep -q '"order":\["executable:ostov","library:ostov","library:ostov_format"' "$tmp/verdict-certificate.json"
 grep -q '"edges":\[' "$tmp/verdict-certificate.json"
 
+# The ratchet: a known violation is exempt; without a baseline it refutes.
+cat > "$tmp/ratchet-policy.json" <<'EOF'
+{"schema_version":1,"rules":[{"name":"no-yojson","because":"a demo rule over a real dependency","relations":["imports"],"forbids":{"target_prefix":"yojson"}}]}
+EOF
+cat > "$tmp/baseline.json" <<'EOF'
+{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt"}]}
+EOF
+"$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline.json" > "$tmp/gate-exempt.json"
+grep -q '"verdict":"exempt"' "$tmp/gate-exempt.json"
+grep -q 'by az: demo legacy debt' "$tmp/gate-exempt.json"
+if "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune > /dev/null 2>&1; then
+  echo "FAIL: check passed a real violation without a baseline" >&2
+  exit 1
+fi
+
+# The baseline shrinks: a fixed entry disappears, the run stays exempt.
+cat > "$tmp/baseline-stale.json" <<'EOF'
+{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"no-such"},"owner":"az","reason":"already fixed"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt"}]}
+EOF
+"$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline-stale.json" > "$tmp/gate-shrunk.json"
+grep -q '"verdict":"exempt"' "$tmp/gate-shrunk.json"
+if grep -q '"target":"no-such"' "$tmp/baseline-stale.json"; then
+  echo "FAIL: a fixed entry survived the shrink" >&2
+  exit 1
+fi
+grep -q '"source":"library:ostov_format"' "$tmp/baseline-stale.json"
+
+# An expired term returns the debt: refuted, exit 1; --now makes it reproducible.
+cat > "$tmp/baseline-expired.json" <<'EOF'
+{"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt","expires":100},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt"}]}
+EOF
+if "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline-expired.json" --now 200 > "$tmp/gate-expired.json" 2> /dev/null; then
+  echo "FAIL: an expired term passed the gate" >&2
+  exit 1
+fi
+grep -q '"verdict":"refuted"' "$tmp/gate-expired.json"
+"$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline-expired.json" --now 100 > "$tmp/gate-valid.json"
+grep -q '"verdict":"exempt"' "$tmp/gate-valid.json"
+
 # verify-gate re-checks the certificate over the same files: holds.
 "$cli" verify-gate "$tmp/verdict-certificate.json" "$tmp/ostov-policy.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/verify-holds.json"
 grep -q '"verdict":"holds"' "$tmp/verify-holds.json"
