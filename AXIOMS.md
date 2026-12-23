@@ -273,8 +273,15 @@ computable rules and the CLI boundaries of Ostov.
 
 ## The laws of the SCIP extractor
 
-- The reader of a SCIP JSON index is strict in what it reads and
-  lenient in what it ignores: `documents`, `relativePath`, `symbol`,
+- The reader accepts both spellings protojson allows: the snake_case
+  proto names the scip CLI emits (`relative_path`) and the camelCase
+  json names (`relativePath`).
+- The laws read the real output of a real indexer — a committed
+  fixture of scip-typescript 0.6.2 over a demo project: it parses,
+  resolves cross-file uses and passes the manifest. The pipeline is
+  proven on another tool's data, not on our fixtures alone.
+- The reader is strict in what it reads and lenient in what it
+  ignores: `documents`, `relativePath`, `relative_path`, `symbol`,
   `symbol_roles`, `relationships` and `kinds` are typed, and wrong
   shapes are named errors, while unknown fields of the evolving
   SCIP schema are ignored and empty sections protojson omits read

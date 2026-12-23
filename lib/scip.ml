@@ -36,6 +36,23 @@ let string_field name items =
   | Some _ -> Error (name ^ ": not a string")
   | None -> Error (name ^ ": missing")
 
+(* protoc-JSON emitters disagree on the spelling: the scip CLI
+   prints the proto field names (snake_case), while the JSON mapping
+   also names them camelCase. Readers accept both. *)
+let string_field_any alt name items =
+  let read key =
+    match List.assoc_opt key items with
+    | Some `String value -> Some (Ok value)
+    | Some _ -> Some (Error (key ^ ": not a string"))
+    | None -> None
+  in
+  match read name with
+  | Some result -> result
+  | None -> (
+      match read alt with
+      | Some result -> result
+      | None -> Error (name ^ ": missing"))
+
 let occurrence_of_items items =
   let* symbol = string_field "symbol" items in
   let* () = if symbol = "" then Error "symbol: empty" else Ok () in
@@ -101,7 +118,7 @@ let symbol_information_of_value = function
 
 let document_of_value = function
   | `Assoc items -> (
-      let* path = string_field "relativePath" items in
+      let* path = string_field_any "relative_path" "relativePath" items in
       let* () = if path = "" then Error "relativePath: empty" else Ok () in
       let* occurrences =
         match List.assoc_opt "occurrences" items with

@@ -6,11 +6,11 @@
     pipeline without a protobuf dependency.
 
     The reader is strict in what it reads and lenient in what it
-    ignores: [documents], [symbol_information], [relativePath],
-    [symbol], [symbol_roles] and [relationships] are typed, and wrong
-    shapes are named errors — while unknown fields of the evolving
-    SCIP schema are ignored, and empty sections protojson omits read
-    as empty. *)
+    ignores: [documents], [symbol_information], [relative_path] (or
+    the camelCase [relativePath]), [symbol], [symbol_roles] and
+    [relationships] are typed, and wrong shapes are named errors —
+    while unknown fields of the evolving SCIP schema are ignored, and
+    empty sections protojson omits read as empty. *)
 
 type index
 
