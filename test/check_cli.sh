@@ -78,6 +78,36 @@ grep -q '"policy_digest":"' "$tmp/verdict-certificate.json"
 grep -q '"order":\["executable:ostov","library:ostov","library:ostov_format"' "$tmp/verdict-certificate.json"
 grep -q '"edges":\[' "$tmp/verdict-certificate.json"
 
+# verify-gate re-checks the certificate over the same files: holds.
+"$cli" verify-gate "$tmp/verdict-certificate.json" "$tmp/ostov-policy.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/verify-holds.json"
+grep -q '"verdict":"holds"' "$tmp/verify-holds.json"
+digest=$(sed -n 's/.*"graph_digest":"\([0-9a-f]*\)".*/\1/p' "$tmp/verdict-certificate.json")
+grep -q "\"subject\":\"$digest\"" "$tmp/verify-holds.json"
+
+# check --format text and sarif over the same files.
+"$cli" check "$tmp/ostov-policy.json" lib/dune lib/format/dune bin/dune test/dune --format text > "$tmp/gate-text.txt"
+grep -q "holds" "$tmp/gate-text.txt"
+"$cli" check "$tmp/ostov-policy.json" lib/dune lib/format/dune bin/dune test/dune --format sarif > "$tmp/gate-sarif.json"
+grep -q '"level":"pass"' "$tmp/gate-sarif.json"
+
+# An unknown format is an invocation error: exit 2.
+set +e
+"$cli" check "$tmp/ostov-policy.json" lib/dune --format yaml > /dev/null 2>&1
+status=$?
+set -e
+if [ "$status" -ne 2 ]; then
+  echo "FAIL: check with an unknown format exited $status, expected 2" >&2
+  exit 1
+fi
+
+# Tamper one dune file: verify-gate refutes, exit 1.
+sed 's/(libraries digestif yojson)/(libraries digestif)/' lib/dune > "$tmp/tampered-dune"
+if "$cli" verify-gate "$tmp/verdict-certificate.json" "$tmp/ostov-policy.json" "$tmp/tampered-dune" lib/format/dune bin/dune test/dune > "$tmp/verify-refuted.json" 2> /dev/null; then
+  echo "FAIL: verify-gate accepted a tampered dune file" >&2
+  exit 1
+fi
+grep -q '"verdict":"refuted"' "$tmp/verify-refuted.json"
+
 # A malformed dune file is an invocation error: exit 2.
 printf '%s\n' '(library (name broken' > "$tmp/broken-dune"
 set +e

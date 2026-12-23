@@ -41,6 +41,7 @@ mathc run             # full gate
 ostov cert facts.json > certificate.json
 ostov extract lib/dune > facts.json
 ostov extract-scip index.scip.json > scip-facts.json
+ostov extract-scip index.scip.json > scip-facts.json
 ostov check policy.json lib/dune lib/format/dune bin/dune test/dune
 ostov certify policy.json lib/dune lib/format/dune bin/dune test/dune
 ostov verify-cert certificate.json facts.json

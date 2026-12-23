@@ -228,6 +228,58 @@ computable rules and the CLI boundaries of Ostov.
 - `certify` issues the verdict certificate of ADR 0003 under the
   policy digest; a cyclic graph refuses — the refusal names the
   blocked nodes and exits `3`.
+- `verify-gate` re-checks a verdict certificate in one linear pass:
+  decode, rebuild the graph from the current dune files, recompute
+  the policy digest; `holds` only when digest, policy digest, edges
+  and order all agree — exit `0` holds, `1` refuted, `2` invocation
+  error.
+- `check --format text|json|sarif|mermaid|d2` renders through the
+  report: the verdict for text, json and sarif, the graph for
+  mermaid and d2; `json` is the default and an unknown format exits
+  `2`.
+- Carriers: `lib/format/codec.ml`, `bin/ostov.ml`; the laws live in
+  `test/format_laws.ml`; the scenario lives in `test/check_cli.sh`.
+
+## The laws of the SCIP extractor
+
+- The reader of a SCIP JSON index is strict in what it reads and
+  lenient in what it ignores: `documents`, `relativePath`, `symbol`,
+  `symbol_roles`, `relationships` and `kinds` are typed, and wrong
+  shapes are named errors, while unknown fields of the evolving
+  SCIP schema are ignored and empty sections protojson omits read
+  as empty.
+- An occurrence with the definition bit set defines its symbol in
+  its document; every other occurrence of a symbol defined in
+  another document is a `uses_symbol` fact to the defining
+  document; a self-reference yields nothing.
+- A relationship of kind `Implementation` between symbols defined in
+  two documents is an `implements_nominal` fact; other relationship
+  kinds are skipped.
+- External symbols without a defining document are skipped and
+  named in the manifest; the manifest accepts every fact the
+  extractor produces; a control violation still exists outside its
+  sight.
+- Carrier: `lib/scip.ml`; the laws live in `test/scip_laws.ml`;
+  their sensitivity is proven by a control that makes the extractor
+  emit `imports` outside its manifest.
+
+## The laws of the gate
+
+- The policy is data: a policy file is `{"schema_version": 1,
+  "rules": [...]}`, a rule carries `name`, `because`, `relations`
+  and a composable `forbids`; a predicate is a single-key object.
+  Decoding is strict — a missing field, an unknown field, two
+  condition keys, a wrong version and an unknown relation are errors
+  that name the field.
+- `policy_digest` is the SHA-256 of the sorted canonical rule
+  encodings: order-independent and duplicate-sensitive.
+- `check` decodes the policy, validates every rule, extracts the
+  facts of every dune file, joins the verdict of every rule over the
+  extractor's manifest and exits by the verdict: `0` holds, `1`
+  refuted, `2` invocation error, `3` unknown.
+- `certify` issues the verdict certificate of ADR 0003 under the
+  policy digest; a cyclic graph refuses — the refusal names the
+  blocked nodes and exits `3`.
 - Carriers: `lib/format/codec.ml`, `bin/ostov.ml`; the laws live in
   `test/format_laws.ml`; the scenario lives in `test/check_cli.sh`.
 

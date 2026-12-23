@@ -6,8 +6,9 @@ let usage =
  "usage: ostov cert <facts.json>\n\
    \  ostov extract <dune-file>...\n\
    \  ostov extract-scip <index.scip.json>\n\
-   \  ostov check <policy.json> <dune-file>...\n\
+   \  ostov check <policy.json> <dune-file>... [--format F]\n\
    \  ostov certify <policy.json> <dune-file>...\n\
+   \  ostov verify-gate <certificate.json> <policy.json> <dune-file>...\n\
    \  ostov verify-cert <certificate.json> <facts.json>\n\
    \  ostov control <manifest.json>"
 
@@ -63,7 +64,13 @@ let load_policy policy_path =
           | Error error -> Error error
           | Ok () -> Ok rules))
 
-let gate policy_path dune_paths certify =
+let known_formats = ["text"; "json"; "sarif"; "mermaid"; "d2"]
+
+let gate policy_path dune_paths certify format =
+  (match format with
+   | Some value when List.mem value known_formats -> ()
+   | Some other -> fail_usage ("unknown format: " ^ other)
+   | None -> ());
   match load_policy policy_path with
   | Error message -> fail_usage message
   | Ok rules -> (
@@ -89,12 +96,54 @@ let gate policy_path dune_paths certify =
                     (Ostov.Policy.check Ostov.Extractor.manifest rule facts))
                 Ostov.Verdict.Holds rules
             in
+            let subject = String.concat " " dune_paths in
             print_string
-              (Ostov.Report.json
-                 ~subject:(String.concat " " dune_paths)
-                 verdict);
+              (match format with
+               | Some "text" -> Ostov.Report.text ~subject verdict
+               | Some "sarif" -> Ostov.Report.sarif ~subject verdict
+               | Some "mermaid" -> Ostov.Report.mermaid graph
+               | Some "d2" -> Ostov.Report.d2 graph
+               | _ -> Ostov.Report.json ~subject verdict);
             print_newline ();
             exit (Ostov.Evidence.exit_code verdict))
+
+let verify_gate certificate_path policy_path dune_paths =
+  match read_file certificate_path with
+  | Error message -> fail_usage message
+  | Ok certificate_text -> (
+      match Ostov_format.Codec.decode_verdict_certificate certificate_text with
+      | Error message -> fail_usage message
+      | Ok certificate -> (
+          match load_policy policy_path with
+          | Error message -> fail_usage message
+          | Ok rules -> (
+              match extract_facts dune_paths with
+              | Error message -> fail_usage message
+              | Ok facts ->
+                  let graph = Ostov.Graph.of_facts facts in
+                  let policy_digest = Ostov_format.Codec.policy_digest rules in
+                  let verdict =
+                    if Ostov.Graph.verify ~policy_digest certificate graph then
+                      Ostov.Verdict.Holds
+                    else
+                      Ostov.Verdict.Refuted
+                        "the certificate does not match the current facts and policy"
+                  in
+                  print_string
+                    (Ostov.Report.json
+                       ~subject:certificate.Ostov.Graph.graph_digest verdict);
+                  print_newline ();
+                  exit (Ostov.Evidence.exit_code verdict))))
+
+let split_format arguments =
+  let rec go remaining files format =
+    match remaining with
+    | [] -> Ok (List.rev files, format)
+    | "--format" :: value :: rest -> go rest files (Some value)
+    | "--format" :: _ -> Error "--format needs a value"
+    | path :: rest -> go rest (path :: files) format
+  in
+  go arguments [] None
 
 let run () =
   match Sys.argv with
@@ -171,10 +220,21 @@ let run () =
           | Ok facts ->
               print_string (Ostov_format.Codec.encode_facts facts);
               print_newline ())
-      | _ :: "check" :: policy_path :: dune_paths when dune_paths <> [] ->
-          gate policy_path dune_paths false
+      | _ :: "check" :: policy_path :: arguments when arguments <> [] -> (
+          match split_format arguments with
+          | Error message -> fail_usage message
+          | Ok (dune_paths, format) -> (
+              match dune_paths with
+              | [] -> fail_usage "check needs at least one dune file"
+              | _ -> gate policy_path dune_paths false format))
       | _ :: "certify" :: policy_path :: dune_paths when dune_paths <> [] ->
-          gate policy_path dune_paths true
+          gate policy_path dune_paths true None
+      | _ :: "verify-gate" :: certificate_path :: policy_path :: dune_paths
+        when dune_paths <> [] ->
+          verify_gate certificate_path policy_path dune_paths
+      | _ :: "verify-gate" :: _ ->
+          fail_usage
+            "verify-gate needs a certificate, a policy and at least one dune file"
       | _ :: ("extract" | "check" | "certify") :: _ ->
           fail_usage "missing arguments"
       | _ -> fail_usage "unknown command or wrong number of arguments")

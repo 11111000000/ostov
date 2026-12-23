@@ -45,6 +45,23 @@ let facts =
 
 let certificate = Ostov.Cert.of_facts facts
 
+let graph = Ostov.Graph.of_facts facts
+
+let verdict_certificate =
+  match Ostov.Graph.certificate ~policy_digest:"p" graph with
+  | Ok certificate -> certificate
+  | Error error -> failwith error
+
+let rule =
+  {
+    Policy.name = "r";
+    because = "b";
+    relations = [ Relation.Imports ];
+    forbids = Policy.Source_prefix "src/";
+  }
+
+let rules = [ rule ]
+
 let evidence =
   {
     Ostov.Evidence.command = "ostov verify-cert certificate.json facts.json";
@@ -177,6 +194,83 @@ let () =
        (Codec.decode_evidence
           "{\"schema_version\":2,\"command\":\"ostov\",\"subject\":{\"schema_version\":1,\"facts_digest\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"fact_count\":2},\"verdict\":{\"kind\":\"holds\"},\"at\":1}")
        "schema_version: 2 is not 1");
+  let predicate_round_trip () =
+    match
+      Codec.decode_predicate
+        (Codec.encode_predicate
+           (Policy.All
+              [
+                Policy.Source_prefix "src/app/";
+                Policy.Not (Policy.Target_prefix "src/lib/");
+              ]))
+    with
+    | Ok predicate ->
+        predicate
+        = Policy.All
+            [
+              Policy.Source_prefix "src/app/";
+              Policy.Not (Policy.Target_prefix "src/lib/");
+            ]
+    | Error _ -> false
+  in
+  check "a predicate round-trips" (predicate_round_trip ());
+  check "two condition keys are rejected"
+    (is_named
+       (Codec.decode_predicate "{\"relation\":\"imports\",\"source_prefix\":\"a\"}")
+       "predicate: expected exactly one condition");
+  check "an unknown condition key is rejected"
+    (is_named (Codec.decode_predicate "{\"teleports\":true}")
+       "predicate: teleports is not a condition");
+  check "a rule round-trips"
+    (Codec.decode_rule (Codec.encode_rule rule) = Ok rule);
+  check "an unknown rule relation is rejected"
+    (is_named
+       (Codec.decode_rule
+          "{\"name\":\"r\",\"because\":\"b\",\"relations\":[\"teleports\"],\"forbids\":{\"source_prefix\":\"a\"}}")
+       "relations: teleports is not a relation");
+  check "a policy round-trips"
+    (Codec.decode_policy (Codec.encode_policy rules) = Ok rules);
+  check "the policy digest is order-independent"
+    (Codec.policy_digest rules = Codec.policy_digest (List.rev rules));
+  check "the policy digest is duplicate-sensitive"
+    (Codec.policy_digest rules <> Codec.policy_digest (rules @ rules));
+  check "a broken policy rule names its index"
+    (match Codec.decode_policy "{\"schema_version\":1,\"rules\":[{\"name\":\"r\"}]}" with
+     | Error message -> message = "rules[0]: because: missing"
+     | Ok _ -> false);
+  check "a wrong policy version is rejected"
+    (is_named
+       (Codec.decode_policy "{\"schema_version\":2,\"rules\":[]}")
+       "schema_version: 2 is not 1");
+  check "a verdict certificate round-trips"
+    (Codec.decode_verdict_certificate
+       (Codec.encode_verdict_certificate verdict_certificate)
+     = Ok verdict_certificate);
+  check "an unknown verdict certificate field is rejected"
+    (is_named
+       (Codec.decode_verdict_certificate
+          "{\"schema_version\":1,\"graph_digest\":\"g\",\"policy_digest\":\"p\",\"order\":[],\"edges\":[],\"extra\":1}")
+       "extra: unknown field");
+  check "a wrong verdict certificate version is rejected"
+    (is_named
+       (Codec.decode_verdict_certificate
+          "{\"schema_version\":2,\"graph_digest\":\"g\",\"policy_digest\":\"p\",\"order\":[],\"edges\":[]}")
+       "schema_version: 2 is not 1");
+  check "a non-array verdict certificate order is rejected"
+    (is_named
+       (Codec.decode_verdict_certificate
+          "{\"schema_version\":1,\"graph_digest\":\"g\",\"policy_digest\":\"p\",\"order\":\"a\",\"edges\":[]}")
+       "order: not an array");
+  check "a wrong-typed order entry is rejected"
+    (is_named
+       (Codec.decode_verdict_certificate
+          "{\"schema_version\":1,\"graph_digest\":\"g\",\"policy_digest\":\"p\",\"order\":[1],\"edges\":[]}")
+       "order: not an array of strings");
+  check "a wrong-shaped edge is rejected by its index"
+    (is_named
+       (Codec.decode_verdict_certificate
+          "{\"schema_version\":1,\"graph_digest\":\"g\",\"policy_digest\":\"p\",\"order\":[],\"edges\":[{\"schema_version\":1}]}")
+       "edges[0]: relation: missing");
   if !failures = 0 then print_endline "format-laws: PASS"
   else begin
     Printf.printf "format-laws: %d failure(s)\n%!" !failures;
