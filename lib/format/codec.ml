@@ -363,6 +363,9 @@ let rec decode_predicate text =
   match parse text with
   | Error error -> Error error
   | Ok items -> (
+      if List.length items <> 1 then
+        Error "predicate: expected exactly one condition"
+      else
       match items with
       | [ ("relation", `String name) ] -> (
           match relation_of_name name with
@@ -573,11 +576,6 @@ let verdict_certificate_of_items items =
     | None -> Error "edges: missing"
   in
   Ok { Graph.graph_digest; policy_digest; order; edges }
-
-let decode_verdict_certificate text =
-  match parse text with
-  | Error error -> Error error
-  | Ok items -> verdict_certificate_of_items items
 
 let decode_verdict_certificate text =
   match parse text with
