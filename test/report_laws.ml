@@ -142,6 +142,51 @@ let () =
     (let diagram = Report.d2 graph in
      contains "a -> b: imports" diagram && contains "b -> c: calls" diagram);
   check "d2 is deterministic" (Report.d2 graph = Report.d2 graph);
+  let provenance =
+    Ostov.Provenance.make
+      ~tool:"ostov 0.0.1"
+      ~extractor_name:"ostov-dune"
+      ~extractor_version:"0.1.0"
+      ~git_sha:(Some "abc123")
+  in
+  let certificate = Ostov.Cert.of_facts [ fact "a" "b" Relation.Imports ] in
+  check "provenance encoding is deterministic"
+    (Ostov.Provenance.encode provenance = Ostov.Provenance.encode provenance);
+  check "provenance without a revision omits git_sha"
+    (let no_sha =
+       Ostov.Provenance.make
+         ~tool:"ostov 0.0.1"
+         ~extractor_name:"ostov-dune"
+         ~extractor_version:"0.1.0"
+         ~git_sha:None
+     in
+     contains "git_sha" (Ostov.Provenance.encode no_sha) = false);
+  check "the json report with provenance names what was checked"
+    (match
+       items_of
+         (Report.json_with
+            ~subject:"lib/dune"
+            ~provenance
+            ~facts:certificate
+            (Verdict.Refuted "cycle"))
+     with
+     | Some fields -> (
+         match (List.assoc_opt "facts" fields, List.assoc_opt "provenance" fields) with
+         | Some facts_value, Some provenance_value -> (
+             match
+               ( assoc "facts_digest" facts_value,
+                 assoc "fact_count" facts_value,
+                 assoc "tool" provenance_value )
+             with
+             | Some (`String digest), Some (`Int 1), Some (`String tool) ->
+                 digest = certificate.Cert.facts_digest && contains "ostov" tool
+             | _ -> false)
+         | _ -> false)
+     | None -> false);
+  check "the json report without provenance stays plain"
+    (match items_of (Report.json ~subject:"s" Verdict.Holds) with
+     | Some fields -> List.assoc_opt "provenance" fields = None
+     | None -> false);
   if !failures = 0 then print_endline "report-laws: PASS"
   else begin
     Printf.printf "report-laws: %d failure(s)\n%!" !failures;

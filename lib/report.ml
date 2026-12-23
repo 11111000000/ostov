@@ -27,6 +27,22 @@ let verdict_fields subject verdict =
 let json ~subject verdict =
   Yojson.Safe.to_string (`Assoc (verdict_fields subject verdict))
 
+let facts_json facts =
+  `Assoc
+    [
+      ("schema_version", `Int 1);
+      ("facts_digest", `String facts.Cert.facts_digest);
+      ("fact_count", `Int facts.Cert.fact_count);
+    ]
+
+let json_with ~subject ~provenance ~facts verdict =
+  let fields = verdict_fields subject verdict in
+  let fields =
+    fields
+    @ [ ("facts", facts_json facts); ("provenance", Provenance.to_json provenance) ]
+  in
+  Yojson.Safe.to_string (`Assoc fields)
+
 let sarif ~subject verdict =
   let message = subject ^ ": " ^ Verdict.to_string verdict in
   let sarif =

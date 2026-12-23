@@ -1,4 +1,4 @@
 (library
  (name ostov)
- (modules cert control evidence extractor facts graph policy ratchet relation report scip verdict)
+ (modules cert control evidence extractor facts graph policy provenance ratchet relation report scip verdict)
  (libraries digestif yojson))

@@ -88,6 +88,10 @@ EOF
 "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune --baseline "$tmp/baseline.json" > "$tmp/gate-exempt.json"
 grep -q '"verdict":"exempt"' "$tmp/gate-exempt.json"
 grep -q 'by az: demo legacy debt' "$tmp/gate-exempt.json"
+grep -q '"provenance":{"tool":"ostov 0.0.1"' "$tmp/gate-exempt.json"
+grep -q '"extractor":{"name":"ostov-dune","version":"0.1.0"}' "$tmp/gate-exempt.json"
+grep -q '"git_sha":"' "$tmp/gate-exempt.json"
+grep -q '"facts_digest":"' "$tmp/gate-exempt.json"
 if "$cli" check "$tmp/ratchet-policy.json" lib/dune lib/format/dune bin/dune test/dune > /dev/null 2>&1; then
   echo "FAIL: check passed a real violation without a baseline" >&2
   exit 1

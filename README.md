@@ -58,7 +58,7 @@ Exit codes: `0` holds, `1` refuted, `2` invocation error, `3` unknown;
 
 - `lib/` — pure domain: `relation`, `verdict`, `facts`, `cert`,
   `control`, `ratchet`, `evidence`, `policy`, `graph`, `extractor`,
-  `scip`, `report`, `format/codec`. No I/O, an `.mli` for every
+  `scip`, `report`, `provenance`, `format/codec`. No I/O, an `.mli` for every
   module.
 - `bin/` — the CLI.
 - `test/` — law suites: lattice, facts, certificates, controls,
