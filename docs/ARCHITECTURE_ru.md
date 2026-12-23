@@ -13,6 +13,7 @@ lib/evidence.{ml,mli}    evidence-записи и коды выхода mathc
 lib/policy.{ml,mli}      политика-данные: because, объявленные отношения, композируемые запреты
 lib/graph.{ml,mli}       типизированный граф: адресация по содержимому, инкрементальный, топологический порядок
 lib/extractor.{ml,mli}   первый экстрактор: файлы dune в факты imports
+lib/scip.{ml,mli}        SCIP-экстрактор: символы-факты из SCIP JSON-индексов
 lib/report.{ml,mli}      отчёт: text, json, sarif над вердиктом; mermaid, d2 над графом
 lib/format/codec.{ml,mli} строгие версио­нированные JSON-кодеки фактов, манифестов, сертификатов, evidence и политики
 bin/ostov.ml             CLI: cert, extract, check, certify, verify-cert, control
@@ -25,6 +26,7 @@ test/evidence_laws.ml    законы evidence (коды выхода, форм�
 test/policy_laws.ml      законы политики (композиция, слепота, нарушения)
 test/graph_laws.ml       законы графа (каноническая форма, дайджест, сертификат)
 test/extractor_laws.ml   законы экстрактора (согласованность манифеста, строгость)
+test/scip_laws.ml        законы SCIP-экстрактора (резолюция, строгость)
 test/report_laws.ml      законы отчёта (строгий рендеринг, детерминизм)
 test/format_laws.ml      законы кодеков (принимающие и отвергающие)
 test/repository_lints.ml форма репозитория: .mli, замкнутый словарь

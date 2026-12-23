@@ -186,7 +186,7 @@
     },
     {
       "id": "cli-scenario",
-      "text": "the CLI scenario holds: cert emits a certificate, extract reads the project's own dune files, check gates them under a policy, certify issues the verdict certificate, verify-cert re-checks and refuses tampering, control synthesizes and reports full sight as unknown",
+      "text": "the CLI scenario holds: cert emits a certificate, extract reads the project's own dune files, extract-scip reads a scip fixture, check gates them under a policy, certify issues the verdict certificate, verify-cert re-checks and refuses tampering, control synthesizes and reports full sight as unknown",
       "scope": [
         "bin/ostov.ml", "bin/dune", "test/check_cli.sh",
         "lib/format/codec.ml", "lib/format/codec.mli", "lib/evidence.ml",
@@ -336,6 +336,27 @@
       "falsifier": "unknown renders as a pass or a format depends on something other than its input",
       "register": "fact",
       "control": "sed -i 's/| Verdict.Unknown _ -> \"warning\"/| Verdict.Unknown _ -> \"pass\"/' lib/report.ml",
+      "waiver": null
+    },
+    {
+      "id": "scip-laws",
+      "text": "the scip extractor emits only uses and implements its manifest accepts: definitions resolve, external symbols and self-references are skipped, strict on wrong shapes",
+      "scope": [ "lib/scip.ml", "lib/scip.mli", "test/scip_laws.ml" ],
+      "source": null,
+      "owner": "az",
+      "risk": "medium",
+      "status": "active",
+      "archived": false,
+      "risks": [],
+      "requirements": [
+        {
+          "kind": "verifier",
+          "spec": "nix develop -c dune runtest --root . --force test/scip_laws.exe"
+        }
+      ],
+      "falsifier": "the scip extractor emits facts outside its manifest or accepts a wrong shape",
+      "register": "fact",
+      "control": "sed -i 's/let use_relation = Relation.Uses_symbol/let use_relation = Relation.Imports/' lib/scip.ml",
       "waiver": null
     }
   ]
