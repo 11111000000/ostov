@@ -47,7 +47,7 @@ suffix.
 
 v0.1 fractal skeleton: typed verdict lattice and closed relation model
 
-15 claim(s).
+16 claim(s).
 
 ```sh
 mathc run --changed # daily

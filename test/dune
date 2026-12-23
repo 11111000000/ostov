@@ -44,6 +44,11 @@
  (libraries ostov))
 
 (test
+ (name scip_laws)
+ (modules scip_laws)
+ (libraries ostov))
+
+(test
  (name report_laws)
  (modules report_laws)
  (libraries ostov yojson))

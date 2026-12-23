@@ -3,8 +3,9 @@
    2 invocation error, 3 unknown, 5 the tool itself broke. *)
 
 let usage =
-  "usage: ostov cert <facts.json>\n\
+ "usage: ostov cert <facts.json>\n\
    \  ostov extract <dune-file>...\n\
+   \  ostov extract-scip <index.scip.json>\n\
    \  ostov check <policy.json> <dune-file>...\n\
    \  ostov certify <policy.json> <dune-file>...\n\
    \  ostov verify-cert <certificate.json> <facts.json>\n\
@@ -97,6 +98,15 @@ let gate policy_path dune_paths certify =
 
 let run () =
   match Sys.argv with
+  | [| _; "extract-scip"; index_path |] -> (
+      match read_file index_path with
+      | Error message -> fail_usage message
+      | Ok text -> (
+          match Ostov.Scip.of_json text with
+          | Error message -> fail_usage message
+          | Ok index ->
+              print_string (Ostov_format.Codec.encode_facts (Ostov.Scip.facts index));
+              print_newline ()))
   | [| _; "cert"; facts_path |] -> (
       match read_file facts_path with
       | Error message -> fail_usage message
