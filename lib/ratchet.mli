@@ -11,6 +11,8 @@ type term = {
       (** Who allowed the debt; non-empty. *)
   reason : string;
       (** Why the debt is allowed; non-empty. *)
+  recovery : string;
+      (** The action that will make the debt leave; non-empty. *)
   expires : int option;
       (** The last day the term is valid on the caller's clock;
           [None] carries no expiry. *)

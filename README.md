@@ -46,6 +46,7 @@ ostov check policy.json lib/dune --baseline baseline.json
 ostov check policy.json lib/dune --format sarif > report.sarif
 ostov certify policy.json lib/dune lib/format/dune bin/dune test/dune
 ostov verify-gate certificate.json policy.json lib/dune lib/format/dune bin/dune test/dune
+ostov waive baseline.json --relation imports --source a --target b --by az --reason "legacy" --valid-for 90 --recovery "rewrite"
 ostov verify-cert certificate.json facts.json
 ostov control manifest.json
 ```

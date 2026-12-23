@@ -8,6 +8,8 @@ let usage =
    \  ostov extract-scip <index.scip.json>\n\
    \  ostov check <policy.json> <dune-file>... [--format F]\n\
    \  ostov certify <policy.json> <dune-file>...\n\
+   \  ostov waive <baseline.json> --relation R --source S --target T --by WHO\n\
+   \    --reason WHY --valid-for DAYS --recovery ACTION [--now N]\n\
    \  ostov verify-gate <certificate.json> <policy.json> <dune-file>...\n\
    \  ostov verify-cert <certificate.json> <facts.json>\n\
    \  ostov control <manifest.json>"
@@ -161,6 +163,83 @@ let gate policy_path dune_paths certify format baseline now_opt =
                  | _ -> ());
                 exit (Ostov.Evidence.exit_code verdict))
 
+let ( let* ) = Result.bind
+
+let waive_options arguments =
+  let known =
+    [
+      "--relation";
+      "--source";
+      "--target";
+      "--by";
+      "--reason";
+      "--valid-for";
+      "--recovery";
+    ]
+  in
+  let rec go fields options =
+    match fields with
+    | [] -> Ok options
+    | flag :: value :: rest when List.mem flag known ->
+        if List.mem_assoc flag options then Error (flag ^ " given twice")
+        else go rest (options @ [ (flag, value) ])
+    | _ -> Error "waive: malformed options"
+  in
+  go arguments []
+
+let waive_command baseline_path arguments =
+  match waive_options arguments with
+  | Error message -> fail_usage message
+  | Ok options -> (
+      let get name options =
+        match List.assoc_opt name options with
+        | Some value -> Ok value
+        | None -> Error (name ^ " is required")
+      in
+      let result =
+        let* relation_name = get "--relation" options in
+        let* source = get "--source" options in
+        let* target = get "--target" options in
+        let* by = get "--by" options in
+        let* reason = get "--reason" options in
+        let* recovery = get "--recovery" options in
+        let* valid_for =
+          match get "--valid-for" options with
+          | Ok value -> (
+              match int_of_string_opt value with
+              | Some days when days > 0 -> Ok days
+              | _ -> Error "--valid-for must be a positive number of days")
+          | Error error -> Error error
+        in
+        let* relation = Ostov_format.Codec.relation_of_name relation_name in
+        let* entries = load_baseline (Some baseline_path) in
+        let violation = { Ostov.Facts.relation; source; target } in
+        let now = int_of_float (Unix.time () /. 86400.) in
+        let entry =
+          {
+            Ostov.Ratchet.violation;
+            term =
+              {
+                Ostov.Ratchet.owner = by;
+                reason;
+                recovery;
+                expires = Some (now + valid_for);
+              };
+          }
+        in
+        let* () = Ostov.Ratchet.validate (entry :: entries) in
+        let oc = open_out baseline_path in
+        output_string oc
+          (Ostov_format.Codec.encode_baseline
+             (List.sort compare (entry :: entries)));
+        output_char oc '\n';
+        close_out oc;
+        Ok ()
+      in
+      match result with
+      | Error message -> fail_usage message
+      | Ok () -> ())
+
 let verify_gate certificate_path policy_path dune_paths =
   match read_file certificate_path with
   | Error message -> fail_usage message
@@ -293,6 +372,10 @@ let run () =
               | _ -> gate policy_path dune_paths false format baseline now))
       | _ :: "certify" :: policy_path :: dune_paths when dune_paths <> [] ->
           gate policy_path dune_paths true None None None
+      | _ :: "waive" :: baseline_path :: arguments when arguments <> [] ->
+          waive_command baseline_path arguments
+      | _ :: "waive" :: _ ->
+          fail_usage "waive needs a baseline file and its options"
       | _ :: "verify-gate" :: certificate_path :: policy_path :: dune_paths
         when dune_paths <> [] ->
           verify_gate certificate_path policy_path dune_paths

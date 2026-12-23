@@ -13,8 +13,21 @@ let fact source target relation = { Facts.relation; source; target }
 let a = fact "src/app.ts" "src/lib.ts" Relation.Imports
 let b = fact "src/app.ts" "src/old.ts" Relation.Uses_symbol
 
-let term = { Ratchet.owner = "az"; reason = "legacy module"; expires = Some 100 }
-let forever = { Ratchet.owner = "az"; reason = "legacy module"; expires = None }
+let term =
+  {
+    Ratchet.owner = "az";
+    reason = "legacy module";
+    recovery = "rewrite the module";
+    expires = Some 100;
+  }
+
+let forever =
+  {
+    Ratchet.owner = "az";
+    reason = "legacy module";
+    recovery = "rewrite the module";
+    expires = None;
+  }
 
 let baseline = [ { Ratchet.violation = a; term } ]
 
@@ -59,6 +72,9 @@ let () =
   check "an empty reason is rejected"
     (Ratchet.validate_term { term with Ratchet.reason = "" }
      = Error "reason is empty");
+  check "an empty recovery is rejected"
+    (Ratchet.validate_term { term with Ratchet.recovery = "" }
+     = Error "recovery is empty");
   check "a duplicated violation is rejected"
     (Ratchet.validate [ { Ratchet.violation = a; term }; { Ratchet.violation = a; term } ]
      = Error "a violation is listed twice");
