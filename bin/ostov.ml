@@ -53,7 +53,7 @@ let load_policy policy_path =
   | Ok policy_text -> (
       match Ostov_format.Codec.decode_policy policy_text with
       | Error message -> Error message
-      | Ok rules -> (
+      | Ok (rules, graph_rules) -> (
           let validation =
             List.fold_left
               (fun acc rule ->
@@ -62,9 +62,20 @@ let load_policy policy_path =
                 | Ok () -> Ostov.Policy.validate rule)
               (Ok ()) rules
           in
+          let validation =
+            match validation with
+            | Error error -> Error error
+            | Ok () ->
+                List.fold_left
+                  (fun acc rule ->
+                    match acc with
+                    | Error error -> Error error
+                    | Ok () -> Ostov.Policy.validate_graph_rule rule)
+                  (Ok ()) graph_rules
+          in
           match validation with
           | Error error -> Error error
-          | Ok () -> Ok rules))
+          | Ok () -> Ok (rules, graph_rules)))
 
 let git_sha () =
   match Unix.open_process_in "git rev-parse HEAD" with
@@ -107,27 +118,29 @@ let gate policy_path dune_paths certify format baseline now_opt =
    | None -> ());
   match load_policy policy_path with
   | Error message -> fail_usage message
-  | Ok rules -> (
+  | Ok (fact_rules, graph_rules) -> (
       match extract_facts dune_paths with
       | Error message -> fail_usage message
       | Ok facts ->
           let graph = Ostov.Graph.of_facts facts in
-          let invalid =
-            List.find_opt
-              (fun rule -> Result.is_error (Ostov.Policy.validate rule))
-              rules
-          in
-          (match invalid with
-           | Some _ ->
-               List.iter
-                 (fun rule ->
-                   match Ostov.Policy.validate rule with
-                   | Error error -> fail_usage error
-                   | Ok () -> ())
-                 rules
-           | None -> ());
+          List.iter
+            (fun rule ->
+              match Ostov.Policy.validate rule with
+              | Error error -> fail_usage error
+              | Ok () -> ())
+            fact_rules;
+          List.iter
+            (fun rule ->
+              match Ostov.Policy.validate_graph_rule rule with
+              | Error error -> fail_usage error
+              | Ok () -> ())
+            graph_rules;
           if certify then (
-            let policy_digest = Ostov_format.Codec.policy_digest rules in
+            let policy_digest =
+              Ostov_format.Codec.policy_digest
+                ~fact_rules
+                ~graph_rules
+            in
             match Ostov.Graph.certificate ~policy_digest graph with
             | Error error ->
                 prerr_endline ("ostov: " ^ error);
@@ -137,6 +150,12 @@ let gate policy_path dune_paths certify format baseline now_opt =
                   (Ostov_format.Codec.encode_verdict_certificate certificate);
                 print_newline ())
           else
+            let graph_verdict =
+              Ostov.Policy.judge_graph_rules
+                Ostov.Extractor.manifest
+                graph_rules
+                graph
+            in
             let now =
               match now_opt with
               | Some days -> days
@@ -147,19 +166,20 @@ let gate policy_path dune_paths certify format baseline now_opt =
                 (fun verdict rule ->
                   Ostov.Verdict.join verdict
                     (Ostov.Policy.blindness Ostov.Extractor.manifest rule))
-                Ostov.Verdict.Holds rules
+                Ostov.Verdict.Holds fact_rules
             in
             let violations =
               List.concat_map
                 (fun rule -> Ostov.Policy.violating_facts rule facts)
-                rules
+                fact_rules
             in
             match load_baseline baseline with
             | Error message -> fail_usage message
             | Ok entries ->
                 let verdict =
-                  Ostov.Verdict.join blind
-                    (Ostov.Ratchet.check ~now entries violations)
+                  Ostov.Verdict.join graph_verdict
+                    (Ostov.Verdict.join blind
+                       (Ostov.Ratchet.check ~now entries violations))
                 in
                 let subject = String.concat " " dune_paths in
                 print_string
@@ -272,12 +292,14 @@ let verify_gate certificate_path policy_path dune_paths =
       | Ok certificate -> (
           match load_policy policy_path with
           | Error message -> fail_usage message
-          | Ok rules -> (
+          | Ok (rules, graph_rules) -> (
               match extract_facts dune_paths with
               | Error message -> fail_usage message
               | Ok facts ->
                   let graph = Ostov.Graph.of_facts facts in
-                  let policy_digest = Ostov_format.Codec.policy_digest rules in
+                  let policy_digest =
+                    Ostov_format.Codec.policy_digest ~fact_rules:rules ~graph_rules
+                  in
                   let verdict =
                     if Ostov.Graph.verify ~policy_digest certificate graph then
                       Ostov.Verdict.Holds
