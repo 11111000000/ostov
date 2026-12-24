@@ -56,13 +56,15 @@ val encode_rule : Policy.rule -> string
 
 val decode_rule : string -> (Policy.rule, string) result
 
-val encode_policy : Policy.rule list -> string
+val encode_policy :
+  fact_rules:Policy.rule list -> graph_rules:Policy.graph_rule list -> string
 
-val decode_policy : string -> (Policy.rule list, string) result
+val decode_policy : string -> ((Policy.rule list * Policy.graph_rule list), string) result
 
-(** The SHA-256 digest of the sorted canonical rule encodings:
-    order-independent and duplicate-sensitive. *)
-val policy_digest : Policy.rule list -> string
+(** The SHA-256 digest of the sorted canonical encodings of both
+    kinds of rules: order-independent and duplicate-sensitive. *)
+val policy_digest :
+  fact_rules:Policy.rule list -> graph_rules:Policy.graph_rule list -> string
 
 (** The strict wire schema of the verdict certificate of ADR 0003:
     [schema_version] (1), [graph_digest], [policy_digest], [order]

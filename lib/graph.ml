@@ -78,7 +78,7 @@ let digest (graph : t) =
   in
   Digestif.SHA256.to_hex (Digestif.SHA256.digest_string payload)
 
-let topological (graph : t) =
+let levels (graph : t) =
   let rec step remaining_nodes remaining_edges acc =
     let ready =
       List.filter
@@ -105,9 +105,14 @@ let topological (graph : t) =
             (fun edge -> not (List.mem edge.Facts.source ready))
             remaining_edges
         in
-        step nodes_left edges_left (List.rev_append ready acc)
+        step nodes_left edges_left (ready :: acc)
   in
   step graph.nodes graph.edges []
+
+let topological (graph : t) =
+  match levels graph with
+  | Ok rounds -> Ok (List.concat rounds)
+  | Error error -> Error error
 
 let certificate ~policy_digest (graph : t) =
   match topological graph with

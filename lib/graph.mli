@@ -47,6 +47,11 @@ val edges : t -> Facts.fact list
     duplicate-sensitive. *)
 val digest : t -> string
 
+(** Kahn's algorithm in rounds: [Ok rounds] for a DAG — each round
+    is one topological level, sorted; a cycle is [Error message]
+    naming the blocked nodes. *)
+val levels : t -> (string list list, string) result
+
 (** Kahn's algorithm over all edges: [Ok order] for a DAG (every
     edge points forward), [Error message] naming the blocked nodes
     when no topological order exists. *)

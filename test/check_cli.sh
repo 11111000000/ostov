@@ -109,6 +109,21 @@ if grep -q '"target":"no-such"' "$tmp/baseline-stale.json"; then
 fi
 grep -q '"source":"library:ostov_format"' "$tmp/baseline-stale.json"
 
+# Graph rules: acyclic over the own dune graph holds; a tight level limit refutes.
+cat > "$tmp/graph-policy.json" <<'INNEREOF'
+{"schema_version":1,"graph_rules":[{"name":"dependencies stay acyclic","because":"cycles make evolution global","relations":["imports"],"demand":{"acyclic":true}},{"name":"shallow layers","because":"deep chains concentrate risk","relations":["imports"],"demand":{"levels_at_most":2}}]}
+INNEREOF
+"$cli" check "$tmp/graph-policy.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/graph-holds.json"
+grep -q '"verdict":"holds"' "$tmp/graph-holds.json"
+cat > "$tmp/graph-tight.json" <<'INNEREOF'
+{"schema_version":1,"graph_rules":[{"name":"single layer","because":"demo: one level is impossible","relations":["imports"],"demand":{"levels_at_most":1}}]}
+INNEREOF
+if "$cli" check "$tmp/graph-tight.json" lib/dune lib/format/dune bin/dune test/dune > "$tmp/graph-refuted.json" 2> /dev/null; then
+  echo "FAIL: a single-level demand passed a two-level graph" >&2
+  exit 1
+fi
+grep -q '"verdict":"refuted"' "$tmp/graph-refuted.json"
+
 # An expired term returns the debt: refuted, exit 1; --now makes it reproducible.
 cat > "$tmp/baseline-expired.json" <<'EOF'
 {"schema_version":1,"entries":[{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov_format","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"switch the evidence codec to a binary format","expires":100},{"violation":{"schema_version":1,"relation":"imports","source":"library:ostov","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"},{"violation":{"schema_version":1,"relation":"imports","source":"test:report_laws","target":"yojson"},"owner":"az","reason":"demo legacy debt","recovery":"render json without yojson"}]}

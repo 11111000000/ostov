@@ -60,3 +60,35 @@ val blindness : Facts.manifest -> rule -> Verdict.t
     worst-wins, so a blind rule that still found a violation is
     [Refuted] with both reasons. *)
 val check : Facts.manifest -> rule -> Facts.fact list -> Verdict.t
+
+type graph_demand =
+  | Acyclic
+      (** The dependency graph must not contain cycles. *)
+  | Levels_at_most of int
+      (** The graph must not exceed [N] topological levels;
+          at least one. *)
+
+type graph_rule = {
+  g_name : string;
+      (** The rule's name; non-empty. *)
+  g_because : string;
+      (** Why the structure is demanded; non-empty. *)
+  g_relations : Relation.t list;
+      (** The relations the rule needs visible; non-empty, no
+          duplicates — a relation the manifest does not list makes
+          the rule unknown. *)
+  g_demand : graph_demand;
+      (** The structural demand over the whole extracted graph. *)
+}
+
+val validate_graph_demand : graph_demand -> (unit, string) result
+
+val validate_graph_rule : graph_rule -> (unit, string) result
+
+val judge_graph : Facts.manifest -> graph_rule -> Graph.t -> Verdict.t
+(** One graph rule over the extracted graph: blindness first, then
+    the demand — a cycle refutes with the blocked nodes, depth
+    beyond the limit refutes with the numbers. *)
+
+val judge_graph_rules : Facts.manifest -> graph_rule list -> Graph.t -> Verdict.t
+(** Every graph rule joined worst-wins over the graph. *)

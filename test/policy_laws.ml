@@ -139,6 +139,84 @@ let () =
   check "a rule is a negative-control-compatible checker"
     (Control.prove (Policy.check manifest rule) [ good ] violation
      = Control.Proven);
+  let dag = Ostov.Graph.of_facts [ good ] in
+  let cycle_graph =
+    Ostov.Graph.of_facts
+      [
+        Ostov.Facts.{
+                       relation = Relation.Imports;
+                       source = "a";
+                       target = "b";
+                     };
+        Ostov.Facts.{
+                       relation = Relation.Imports;
+                       source = "b";
+                       target = "a";
+                     };
+      ]
+  in
+  let graph_rule =
+    {
+      Policy.g_name = "acyclic";
+      g_because = "cycles make every change global";
+      g_relations = [ Relation.Imports ];
+      g_demand = Policy.Acyclic;
+    }
+  in
+  check "acyclic holds on a DAG"
+    (Policy.judge_graph manifest graph_rule dag = Verdict.Holds);
+  check "acyclic refutes a cycle and names the rule"
+    (match Policy.judge_graph manifest graph_rule cycle_graph with
+     | Verdict.Refuted reason ->
+         String.length reason > 0
+         && String.sub reason 0 11 = "graph rule "
+     | _ -> false);
+  check "a blind graph rule is unknown"
+    (let blind_manifest =
+       {
+         manifest with
+         Facts.relations = [ Relation.Calls ];
+         Facts.blindness = [ "imports are invisible" ];
+       }
+     in
+     match Policy.judge_graph blind_manifest graph_rule dag with
+     | Verdict.Unknown _ -> true
+     | _ -> false);
+  check "levels within the limit hold"
+    (let shallow =
+       {
+         graph_rule with
+         Policy.g_demand = Policy.Levels_at_most 2;
+       }
+     in
+     Policy.judge_graph manifest shallow dag = Verdict.Holds);
+  check "levels beyond the limit refute"
+    (let tight =
+       { graph_rule with Policy.g_demand = Policy.Levels_at_most 1 }
+     in
+     not (Verdict.passes (Policy.judge_graph manifest tight dag)));
+  check "an empty graph rule name is rejected"
+    (Policy.validate_graph_rule
+       { graph_rule with Policy.g_name = "" }
+     = Error "name is empty");
+  check "an empty graph because is rejected"
+    (Policy.validate_graph_rule
+       { graph_rule with Policy.g_because = "" }
+     = Error "because is empty");
+  check "empty graph relations are rejected"
+    (Policy.validate_graph_rule
+       { graph_rule with Policy.g_relations = [] }
+     = Error "relations are empty");
+  check "duplicated graph relations are rejected"
+    (Policy.validate_graph_rule
+       {
+         graph_rule with
+         Policy.g_relations = [ Relation.Imports; Relation.Imports ];
+       }
+     = Error "a relation is listed twice");
+  check "a non-positive level limit is rejected"
+    (Policy.validate_graph_demand (Policy.Levels_at_most 0)
+     = Error "levels_at_most: must be at least one");
   check "violating facts are the matching ones inside the relations"
     (Policy.violating_facts rule [ good; violation; outside ] = [ violation ]);
   check "blindness does not change the violating facts"
