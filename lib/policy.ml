@@ -110,3 +110,79 @@ let check manifest rule facts =
       (violating_facts rule facts)
   in
   Verdict.join (blindness manifest rule) refuted
+
+type graph_demand =
+  | Acyclic
+  | Levels_at_most of int
+
+type graph_rule = {
+  g_name : string;
+  g_because : string;
+  g_relations : Relation.t list;
+  g_demand : graph_demand;
+}
+
+let non_empty name value =
+  if value = "" then Error (name ^ " is empty") else Ok ()
+
+let validate_graph_demand = function
+  | Acyclic -> Ok ()
+  | Levels_at_most limit ->
+      if limit >= 1 then Ok ()
+      else Error "levels_at_most: must be at least one"
+
+let validate_graph_rule rule =
+  match non_empty "name" rule.g_name with
+  | Error error -> Error error
+  | Ok () -> (
+      match non_empty "because" rule.g_because with
+      | Error error -> Error error
+      | Ok () -> (
+          match rule.g_relations with
+          | [] -> Error "relations are empty"
+          | _ -> (
+              let unique = List.sort_uniq compare rule.g_relations in
+              if List.length unique <> List.length rule.g_relations then
+                Error "a relation is listed twice"
+              else validate_graph_demand rule.g_demand)))
+
+let graph_blindness manifest rule =
+  match
+    List.find_opt
+      (fun relation -> not (Facts.supports manifest relation))
+      rule.g_relations
+  with
+  | Some relation ->
+      Verdict.Unknown
+        ("graph rule " ^ rule.g_name ^ " cannot see "
+         ^ Relation.to_string relation)
+  | None -> Verdict.Holds
+
+let judge_graph manifest rule graph =
+  let structural =
+    match rule.g_demand with
+    | Acyclic -> (
+        match Graph.topological graph with
+        | Ok _ -> Verdict.Holds
+        | Error message ->
+            Verdict.Refuted ("graph rule " ^ rule.g_name ^ ": " ^ message))
+    | Levels_at_most limit -> (
+        match Graph.levels graph with
+        | Ok rounds ->
+            let depth = List.length rounds in
+            if depth <= limit then Verdict.Holds
+            else
+              Verdict.Refuted
+                ("graph rule " ^ rule.g_name ^ ": "
+                 ^ string_of_int depth ^ " levels exceed "
+                 ^ string_of_int limit)
+        | Error message ->
+            Verdict.Refuted ("graph rule " ^ rule.g_name ^ ": " ^ message))
+  in
+  Verdict.join (graph_blindness manifest rule) structural
+
+let judge_graph_rules manifest rules graph =
+  List.fold_left
+    (fun verdict rule -> Verdict.join verdict (judge_graph manifest rule graph))
+    Verdict.Holds
+    rules

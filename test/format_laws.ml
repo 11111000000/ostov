@@ -228,12 +228,26 @@ let () =
        (Codec.decode_rule
           "{\"name\":\"r\",\"because\":\"b\",\"relations\":[\"teleports\"],\"forbids\":{\"source_prefix\":\"a\"}}")
        "relations: teleports is not a relation");
-  check "a policy round-trips"
-    (Codec.decode_policy (Codec.encode_policy rules) = Ok rules);
+  check "a policy round-trips with no graph rules"
+    (Codec.decode_policy (Codec.encode_policy ~fact_rules:rules ~graph_rules:[])
+     = Ok (rules, []));
+  check "a policy round-trips with graph rules"
+    (let graph_rules =
+       [
+         Policy.{
+                   g_name = "acyclic";
+                   g_because = "cycles refute";
+                   g_relations = [ Relation.Imports ];
+                   g_demand = Policy.Acyclic;
+                 }
+       ]
+     in
+     Codec.decode_policy (Codec.encode_policy ~fact_rules:rules ~graph_rules)
+     = Ok (rules, graph_rules));
   check "the policy digest is order-independent"
-    (Codec.policy_digest rules = Codec.policy_digest (List.rev rules));
+    (Codec.policy_digest ~fact_rules:rules ~graph_rules:[] = Codec.policy_digest ~fact_rules:(List.rev rules) ~graph_rules:[]);
   check "the policy digest is duplicate-sensitive"
-    (Codec.policy_digest rules <> Codec.policy_digest (rules @ rules));
+    (Codec.policy_digest ~fact_rules:rules ~graph_rules:[] <> Codec.policy_digest ~fact_rules:(rules @ rules) ~graph_rules:[]);
   check "a broken policy rule names its index"
     (match Codec.decode_policy "{\"schema_version\":1,\"rules\":[{\"name\":\"r\"}]}" with
      | Error message -> message = "rules[0]: because: missing"

@@ -1,3 +1,5 @@
+let ( let* ) = Result.bind
+
 open Ostov
 let schema_version = 1
 
@@ -452,49 +454,140 @@ let decode_rule text =
   | Error error -> Error error
   | Ok items -> rule_of_items items
 
-let encode_policy rules =
+let demand_json = function
+  | Policy.Acyclic -> `Assoc [ ("acyclic", `Bool true) ]
+  | Policy.Levels_at_most limit ->
+      `Assoc [ ("levels_at_most", `Int limit) ]
+
+let decode_demand_of_value = function
+  | `Assoc [ ("acyclic", `Bool true) ] -> Ok Policy.Acyclic
+  | `Assoc [ ("acyclic", `Bool false) ] -> Error "acyclic: must be true"
+  | `Assoc [ ("levels_at_most", `Int limit) ] when limit >= 1 ->
+      Ok (Policy.Levels_at_most limit)
+  | `Assoc [ ("levels_at_most", `Int limit) ] ->
+      Error "levels_at_most: must be at least one"
+  | `Assoc [ (key, _) ] -> Error ("demand: " ^ key ^ " is not a condition")
+  | `Assoc _ -> Error "demand: expected exactly one condition"
+  | _ -> Error "demand: not an object"
+
+let graph_rule_json rule =
+  `Assoc
+    [
+      ("name", `String rule.Policy.g_name);
+      ("because", `String rule.Policy.g_because);
+      ( "relations",
+        `List
+          (List.map
+             (fun relation -> `String (Relation.to_string relation))
+             rule.Policy.g_relations) );
+      ("demand", demand_json rule.Policy.g_demand);
+    ]
+
+let graph_rule_string rule = Yojson.Safe.to_string (graph_rule_json rule)
+
+
+let graph_rule_of_value value =
+  let* () =
+    match value with
+    | `Assoc _ -> Ok ()
+    | _ -> Error "graph rule: not an object"
+  in
+  let* () =
+    match value with
+    | `Assoc items ->
+        check_no_extra [ "name"; "because"; "relations"; "demand" ] items
+    | _ -> Error "graph rule: not an object"
+  in
+  let* g_name = string_field "name" (match value with `Assoc items -> items | _ -> []) in
+  let* g_because = string_field "because" (match value with `Assoc items -> items | _ -> []) in
+  let* g_relations =
+    match value with
+    | `Assoc items -> relations_field items
+    | _ -> Error "relations: missing"
+  in
+  let* g_demand =
+    match value with
+    | `Assoc items -> (
+        match List.assoc_opt "demand" items with
+        | Some demand_value -> decode_demand_of_value demand_value
+        | None -> Error "demand: missing")
+    | _ -> Error "demand: missing"
+  in
+  Ok { Policy.g_name; g_because; g_relations; g_demand }
+
+let encode_policy ~fact_rules ~graph_rules =
   Yojson.Safe.to_string
     (`Assoc
       [
         ("schema_version", `Int schema_version);
-        ("rules", `List (List.map rule_json rules));
+        ("rules", `List (List.map rule_json fact_rules));
+        ("graph_rules", `List (List.map graph_rule_json graph_rules));
       ])
+
+let graph_rules_of_members members =
+  let result =
+    List.fold_left
+      (fun acc (index, member) ->
+        match acc with
+        | Error error -> Error error
+        | Ok rules -> (
+            match graph_rule_of_value member with
+            | Error error -> Error ("graph_rules[" ^ string_of_int index ^ "]: " ^ error)
+            | Ok rule -> Ok (rule :: rules)))
+      (Ok [])
+      (List.mapi (fun index member -> (index, member)) members)
+  in
+  match result with
+  | Error error -> Error error
+  | Ok rules -> Ok (List.rev rules)
+
+let decode_policy_of_items items =
+  let* () =
+    check_no_extra [ "schema_version"; "rules"; "graph_rules" ] items
+  in
+  let* () = version_field items in
+  let* fact_rules =
+    match List.assoc_opt "rules" items with
+    | Some `List members -> (
+        let result =
+          List.fold_left
+            (fun acc (index, member) ->
+              match acc with
+              | Error error -> Error error
+              | Ok rules -> (
+                  match decode_rule (Yojson.Safe.to_string member) with
+                  | Error error ->
+                      Error ("rules[" ^ string_of_int index ^ "]: " ^ error)
+                  | Ok rule -> Ok (rule :: rules)))
+            (Ok [])
+            (List.mapi (fun index member -> (index, member)) members)
+        in
+        match result with
+        | Error error -> Error error
+        | Ok rules -> Ok (List.rev rules))
+    | Some _ -> Error "rules: not an array"
+    | None -> Ok []
+  in
+  let* graph_rules =
+    match List.assoc_opt "graph_rules" items with
+    | None -> Ok []
+    | Some `List members -> graph_rules_of_members members
+    | Some _ -> Error "graph_rules: not an array"
+  in
+  Ok (fact_rules, graph_rules)
 
 let decode_policy text =
   match parse text with
   | Error error -> Error error
-  | Ok items -> (
-      match check_no_extra [ "schema_version"; "rules" ] items with
-      | Error error -> Error error
-      | Ok () -> (
-          match version_field items with
-          | Error error -> Error error
-          | Ok () -> (
-              match List.assoc_opt "rules" items with
-              | Some (`List members) -> (
-                  let result =
-                    List.fold_left
-                      (fun acc (index, member) ->
-                        match acc with
-                        | Error error -> Error error
-                        | Ok rules -> (
-                            match decode_rule (Yojson.Safe.to_string member) with
-                            | Error error ->
-                                Error
-                                  ("rules[" ^ string_of_int index ^ "]: " ^ error)
-                            | Ok rule -> Ok (rule :: rules)))
-                      (Ok [])
-                      (List.mapi (fun index member -> (index, member)) members)
-                  in
-                  match result with
-                  | Error error -> Error error
-                  | Ok rules -> Ok (List.rev rules))
-              | Some _ -> Error "rules: not an array"
-              | None -> Error "rules: missing")))
+  | Ok items -> decode_policy_of_items items
 
-let policy_digest rules =
+let graph_rule_to_string rule =
+  Yojson.Safe.to_string (graph_rule_json rule)
+
+let policy_digest ~fact_rules ~graph_rules =
   let encodings =
-    List.map encode_rule rules
+    List.map encode_rule fact_rules
+    @ List.map graph_rule_string graph_rules
     |> List.sort String.compare
     |> String.concat "\n"
   in
