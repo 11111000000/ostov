@@ -91,7 +91,7 @@ let git_sha () =
 let provenance () =
   let manifest = Ostov.Extractor.manifest in
   Ostov.Provenance.make
-    ~tool:"ostov 0.0.1"
+    ~tool:"ostov 0.3.0"
     ~extractor_name:manifest.Ostov.Facts.extractor
     ~extractor_version:manifest.Ostov.Facts.version
     ~git_sha:(git_sha ())
@@ -425,7 +425,7 @@ let run () =
                          synthesize";
                       exit 3)))))
   | [| _ |] ->
-      Printf.printf "ostov 0.0.1 — typed relation graph, verdict lattice\n";
+      Printf.printf "ostov 0.3.0 — typed relation graph, verdict lattice\n";
       Printf.printf "relations: %s\n"
         (String.concat " " (List.map Ostov.Relation.to_string Ostov.Relation.all))
   | argv -> (

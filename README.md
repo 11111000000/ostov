@@ -5,7 +5,7 @@ polyglot codebase and checks it against a declared architecture — with a
 verdict lattice instead of a bit, certificates instead of promises, and
 negative controls instead of trust.
 
-**Status: v0.0.1 — fractal skeleton.** The domain exists and is law-tested:
+**Status: v0.3.0 — the gate leaves home.** The domain exists and is law-tested:
 five typed relations, the verdict lattice with fail-closed joins. The
 repository dogfoods math-coding from its first commit.
 

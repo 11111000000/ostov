@@ -167,7 +167,7 @@
       "requirements": [
         {
           "kind": "verifier",
-          "spec": "nix develop -c sh -c \"dune exec --root . -- bin/ostov.exe | grep -qx 'ostov 0.0.1 — typed relation graph, verdict lattice' && dune exec --root . -- bin/ostov.exe | grep -qx 'relations: imports uses_symbol implements_nominal satisfies_structural calls'\""
+          "spec": "nix develop -c sh -c \"dune exec --root . -- bin/ostov.exe | grep -qx 'ostov 0.3.0 — typed relation graph, verdict lattice' && dune exec --root . -- bin/ostov.exe | grep -qx 'relations: imports uses_symbol implements_nominal satisfies_structural calls'\""
         }
       ],
       "falsifier": "the CLI omits its version line or prints a different relation vocabulary",
