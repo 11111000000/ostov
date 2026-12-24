@@ -78,6 +78,22 @@ grep -q '"policy_digest":"' "$tmp/verdict-certificate.json"
 grep -q '"order":\["executable:ostov","library:ostov","library:ostov_format"' "$tmp/verdict-certificate.json"
 grep -q '"edges":\[' "$tmp/verdict-certificate.json"
 
+# init: the door for a foreign project — template policy and empty baseline.
+init_dir=$(mktemp -d)
+(cd "$init_dir" && "$cli" init) > /dev/null 2>&1
+grep -q '"target_prefix":"EDIT-ME-"' "$init_dir/ostov-policy.json"
+grep -q '"acyclic":true' "$init_dir/ostov-policy.json"
+grep -q '"levels_at_most":6' "$init_dir/ostov-policy.json"
+grep -q '"entries":\[\]' "$init_dir/ostov-baseline.json"
+set +e
+(cd "$init_dir" && "$cli" init > /dev/null 2>&1)
+init_twice=$?
+set -e
+if [ "$init_twice" -ne 2 ]; then
+  echo "FAIL: a second init exited $init_twice, expected 2" >&2
+  exit 1
+fi
+
 # The ratchet: a known violation is exempt; without a baseline it refutes.
 cat > "$tmp/ratchet-policy.json" <<'EOF'
 {"schema_version":1,"rules":[{"name":"no-yojson","because":"a demo rule over a real dependency","relations":["imports"],"forbids":{"target_prefix":"yojson"}}]}

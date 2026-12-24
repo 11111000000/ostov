@@ -17,7 +17,7 @@ lib/scip.{ml,mli}        the SCIP extractor: symbol facts from SCIP JSON indexes
 lib/provenance.{ml,mli}  the provenance of a run: tool, extractor, revision
 lib/report.{ml,mli}      the report: text, json, sarif over a verdict; mermaid, d2 over the graph
 lib/format/codec.{ml,mli} strict versioned JSON codecs for facts, manifests, certificates, evidence, policy and baselines
-bin/ostov.ml             the CLI: cert, extract, extract-scip, check, certify, waive, verify-gate, verify-cert, control
+bin/ostov.ml             the CLI: init, cert, extract, extract-scip, check, certify, waive, verify-gate, verify-cert, control
 test/laws.ml             the lattice laws (accepting and rejecting)
 test/facts.ml            the manifest laws (accepting and rejecting)
 test/cert_laws.ml        the certificate laws (accepting and rejecting)

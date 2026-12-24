@@ -108,6 +108,10 @@ computable rules and the CLI boundaries of Ostov.
   the synthesized minimal violation; a manifest that sees every
   relation has nothing to synthesize and exits `3` — unknown, not
   success.
+- `init` writes `ostov-policy.json` (one `EDIT-ME-` fact rule and
+  two graph rules: acyclic, at most six levels) and an empty
+  `ostov-baseline.json`; it refuses to overwrite an existing file
+  with exit `2`.
 - Carrier: `bin/ostov.ml`; the scenario lives in `test/check_cli.sh`;
   its sensitivity is proven by a control that turns the mismatch exit
   into success.
