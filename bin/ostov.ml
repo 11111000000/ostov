@@ -3,7 +3,8 @@
    2 invocation error, 3 unknown, 5 the tool itself broke. *)
 
 let usage =
- "usage: ostov cert <facts.json>\n\
+ "usage: ostov init\n\
+   \  ostov cert <facts.json>\n\
    \  ostov extract <dune-file>...\n\
    \  ostov extract-scip <index.scip.json>\n\
    \  ostov check <policy.json> <dune-file>... [--format F]\n\
@@ -316,6 +317,30 @@ let verify_gate certificate_path policy_path dune_paths =
                   print_newline ();
                   exit (Ostov.Evidence.exit_code verdict))))
 
+let policy_template =
+  {|{"schema_version":1,"rules":[{"name":"stable core does not depend on the edges","because":"edit this: say what your architecture actually demands","relations":["imports"],"forbids":{"target_prefix":"EDIT-ME-"}}],"graph_rules":[{"name":"dependencies stay acyclic","because":"cycles make every change global","relations":["imports"],"demand":{"acyclic":true}},{"name":"shallow layers","because":"deep chains concentrate risk","relations":["imports"],"demand":{"levels_at_most":6}}]}|}
+
+let baseline_template = {|{"schema_version":1,"entries":[]}|}
+
+let write_if_absent path contents =
+  if Sys.file_exists path then Error (path ^ " already exists")
+  else (
+    let oc = open_out path in
+    output_string oc contents;
+    output_char oc '\n';
+    close_out oc;
+    Ok ())
+
+let init_command () =
+  match
+    ( write_if_absent "ostov-policy.json" policy_template,
+      write_if_absent "ostov-baseline.json" baseline_template )
+  with
+  | Error message, _ | _, Error message -> (
+      prerr_endline ("ostov: init refuses to overwrite: " ^ message);
+      exit 2)
+  | Ok (), Ok () -> ()
+
 let split_options arguments =
   let rec go remaining files format baseline now =
     match remaining with
@@ -430,6 +455,8 @@ let run () =
       | _ :: "verify-gate" :: _ ->
           fail_usage
             "verify-gate needs a certificate, a policy and at least one dune file"
+      | _ :: "init" :: [] -> init_command ()
+      | _ :: "init" :: _ -> fail_usage "init takes no arguments"
       | _ :: ("extract" | "check" | "certify") :: _ ->
           fail_usage "missing arguments"
       | _ -> fail_usage "unknown command or wrong number of arguments")

@@ -35,9 +35,18 @@ mathc run --changed   # daily gate
 mathc run             # full gate
 ```
 
+## Quickstart
+
+```sh
+ostov init
+# edit the EDIT-ME- rule in ostov-policy.json
+ostov check ostov-policy.json <dune-file>... --baseline ostov-baseline.json
+```
+
 ## Usage
 
 ```sh
+ostov init
 ostov cert facts.json > certificate.json
 ostov extract lib/dune > facts.json
 ostov extract-scip index.scip.json > scip-facts.json
